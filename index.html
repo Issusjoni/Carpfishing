@@ -141,6 +141,14 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:15px}
 @media(min-width:861px){.toast{bottom:30px}}
 @media(max-width:600px){form.fm{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cwd{font-size:12px;color:var(--mute);text-align:center;padding:4px 0}
+.calc{min-height:78px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;align-items:stretch;text-align:left;cursor:pointer;overflow:hidden}
+.calc.today{border-color:var(--gold);border-width:2px}.calc.sel{outline:2px solid var(--water2)}
+.cn{font-size:13px;font-weight:600}
+.ce{font-size:11px;color:#fff;border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
+@media(max-width:600px){.calc{min-height:58px}.ce{font-size:0;height:6px;padding:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -159,6 +167,7 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 <button class="btn" data-act="new" data-c="catches">Ny fångst</button>
 <button class="btn2" data-act="new" data-c="sessions">Nytt fiskepass</button>
 <button class="btn2" data-act="new" data-c="baitlog">Ny mäskning</button>
+<button class="btn2" data-act="new" data-c="campaigns">Ny kampanj</button>
 <button class="btn2" data-act="new" data-c="lakes">Ny sjö</button>
 </div>
 <div id="modal"></div>
@@ -167,7 +176,7 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const COLS=['lakes','sessions','catches','baits','recipes','baitlog','strategies'];
+const COLS=['lakes','sessions','catches','baits','recipes','baitlog','strategies','campaigns','lists'];
 const S=Object.fromEntries(COLS.map(c=>[c,[]]));
 const HOME={name:'Trollhättan',lat:58.283,lon:12.289};
 let db=null,assets=null,mode='init';const loaded=new Set();
@@ -312,7 +321,7 @@ const scene=`<svg viewBox="0 0 600 300" role="img" aria-label="Gryning vid en sj
 </svg>`;
 
 /* ---------- vyer ---------- */
-const ROUTES=[['oversikt','Översikt'],['logg','Fiskelogg'],['fangster','Fångster'],['sjoar','Sjöar'],['mask','Mäsk'],['foton','Foton'],['plan','Mer']];
+const ROUTES=[['oversikt','Översikt'],['logg','Fiskelogg'],['fangster','Fångster'],['sjoar','Sjöar'],['mask','Mäsk'],['planering','Planering'],['foton','Foton',1],['plan','Mer']];
 let route='oversikt';
 const F={year:'',lake:'',status:'alla',q:'',sort:'time',dir:-1};
 
@@ -374,7 +383,7 @@ function vFangster(){
   l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*F.dir});
   const recs=S.lakes.map(lk=>{const cs=S.catches.filter(c=>c.lakeId===lk.id);return cs.length?{l:lk.name,c:cs.reduce((b,c)=>(+c.weight_kg||0)>(+b.weight_kg||0)?c:b)}:null}).filter(Boolean).sort((a,b)=>b.c.weight_kg-a.c.weight_kg);
   const th=(k,t,n)=>`<th data-act="sort" data-v="${k}" class="${n?'n':''}">${t}${F.sort===k?(F.dir<0?' ↓':' ↑'):''}</th>`;
-  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Fångster</h2><button class="btn" data-act="new" data-c="catches">Ny fångst</button></div>
+  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Fångster</h2><a class="btn2" href="#foton">Foton</a><button class="btn" data-act="new" data-c="catches">Ny fångst</button></div>
   ${recs.length?`<div class="card" style="margin-bottom:16px"><h3>Rekord per vatten</h3>${hbars(recs.map(r=>({l:r.l,v:+r.c.weight_kg})),v=>num(v,2)+' kg')}</div>`:''}
   <div class="filters">${filt()}<input id="fq" type="search" placeholder="Sök namn, bete, rigg…" value="${esc(F.q)}" aria-label="Sök"></div>
   ${l.length?`<div class="tw"><table class="stack"><thead><tr><th>Bild</th>${th('time','Tid')}${th('lake','Vatten')}<th>Art / namn</th>${th('weight','Vikt',1)}${th('length','Längd',1)}<th>Bete</th></tr></thead><tbody>
@@ -395,7 +404,7 @@ function vFoton(){
 function vPlan(){
   const P=[[1,'Grund: dashboard, fiskelogg, fångster, sjöar, foton',1,['Klart och i bruk. Molnlagring av poster och bilder ingår redan.']],
   [2,'Mäskbibliotek, recept, mäsklogg och årstidsstrategier',1,['Klart under fliken Mäsk. Kostnad räknas från kg-pris, kampanjer räknas ihop automatiskt.']],
-  [3,'Kampanjplanerare, kostnadskalkylator, inköpslista och kalender',0,['Valuta SEK. Kostnader för fiskekort finns redan på sjöarna.']],
+  [3,'Kampanjplanerare, kostnadskalkylator, listor och kalender',1,['Klart under fliken Planering: kampanjer med kostnad per person, dag och fisk, packlistor för utrustning och hund, matinköpslista och kalender.']],
   [4,'Väder, statistik och analys',0,['Klart i GitHub-versionen: prognos på översikten, automatiskt väder på pass och fångster (Open-Meteo, ingen nyckel) och position via GPS.','Kvar: analys av fångster mot lufttryck, vind och månfas.','claude.ai-versionen kan inte hämta väder, eftersom publicerade sidor blockerar externa anrop.']],
   [5,'Carp ID, Carp Forecast och AI-funktioner',0,['Körs via Claude inifrån appen. Kräver ingen API-nyckel, men du godkänner åtkomst första gången och det räknas mot din Claude-användning.']],
   [6,'Lagring, offline, säkerhetskopiering, iPhone',1,['claude.ai-versionen: permanent molnlagring, synkas mellan enheter.','GitHub-versionen: sparas på enheten (IndexedDB), fungerar offline och kan installeras som app.','Säkerhetskopia: export och import av JSON med bilder, klar.','iPhone: Safari → Dela → Lägg till på hemskärmen.']]];
@@ -426,8 +435,8 @@ function migrateBanner(){const n=mode==='cloud'?localCount():0;return n?`<div cl
 
 function render(){
   const h=(location.hash||'#oversikt').slice(1);route=ROUTES.some(r=>r[0]===h)?h:'oversikt';
-  $('#nav').innerHTML=ROUTES.map(([k,t])=>`<a href="#${k}" class="${k===route?'on':''}">${t}</a>`).join('');
-  $('#main').innerHTML={oversikt:vOversikt,logg:vLogg,fangster:vFangster,sjoar:vSjoar,mask:vMask,foton:vFoton,plan:vPlan}[route]();
+  $('#nav').innerHTML=ROUTES.filter(r=>!r[2]).map(([k,t])=>`<a href="#${k}" class="${k===route||(k==='fangster'&&route==='foton')?'on':''}">${t}</a>`).join('');
+  $('#main').innerHTML={oversikt:vOversikt,logg:vLogg,fangster:vFangster,sjoar:vSjoar,mask:vMask,planering:vPlanering,foton:vFoton,plan:vPlan}[route]();
   if(route==='oversikt')setTimeout(loadForecast,0);
 }
 
@@ -548,6 +557,78 @@ function mStrat(){
    <ul class="small" style="margin:0 0 12px;padding-left:18px">${GUIDE[k].map(g=>`<li>${g}</li>`).join('')}</ul>
    <label class="fld"><span>Mina anteckningar</span><textarea id="strat_${k}">${esc(note)}</textarea></label><div class="row" style="margin-top:8px"><button class="btn2" data-act="stratsave" data-k="${k}">Spara anteckning</button></div></div>`}).join('')}</div>`}
 
+/* ---------- planering: kampanjer, listor, kalender ---------- */
+FORMS.campaigns={t:'kampanj',f:[{k:'name',l:'Namn',req:1,ph:'t.ex. Höst 2026 Lilla Kvarnvattnet'},{k:'status',l:'Status',t:'sel',o:['Planerad','Pågår','Klar']},{k:'lakeId',l:'Vatten',t:'sel',o:lakeOpts},{k:'anglers',l:'Antal fiskare',t:'num'},{k:'start',l:'Från',t:'date',req:1},{k:'end',l:'Till',t:'date',req:1},{k:'budget',l:'Budget (SEK)',t:'num'},{k:'notes',l:'Anteckningar',t:'area'}]};
+const COSTCATS=['Fiskekort','Bete/mäsk','Mat','Resa/bränsle','Boende','Utrustning','Övrigt'];
+const inRange=(d,a,b)=>d&&a&&b&&d>=a&&d<=b;
+function campStats(c){const days=c.start&&c.end?Math.round((new Date(c.end)-new Date(c.start))/864e5)+1:0;
+  const manual=(c.costs||[]).reduce((s,x)=>s+(+x.amount||0),0);
+  const bl=S.baitlog.filter(b=>(b.campaign&&normName(b.campaign)===normName(c.name))||(c.lakeId&&b.lakeId===c.lakeId&&inRange(b.date,c.start,c.end)));
+  const mask=bl.reduce((s,b)=>s+(+b.cost||0),0),maskKg=bl.reduce((s,b)=>s+(+b.amount_kg||0),0);
+  const fish=S.catches.filter(x=>c.lakeId&&x.lakeId===c.lakeId&&inRange(String(x.time||'').slice(0,10),c.start,c.end));
+  const sess=S.sessions.filter(s=>c.lakeId&&s.lakeId===c.lakeId&&inRange(String(s.start||'').slice(0,10),c.start,c.end));
+  const total=manual+mask;return{days,manual,mask,maskKg,total,fish,sess,pp:total/Math.max(1,+c.anglers||1),pd:days?total/days:0}}
+async function updCamp(id,fn){const c=clean(S.campaigns.find(x=>x.id===id)||{});if(!c.id)return;c.costs=c.costs||[];fn(c);try{await save('campaigns',c);render()}catch(e){toast(e?.message||String(e))}}
+async function addCost(f){const amt=+String(f.elements.amount.value).replace(/\s/g,'').replace(',','.');if(!amt){toast('Ange ett belopp');return}
+  await updCamp(F.camp,c=>{c.costs.push({cat:f.elements.cat.value,desc:f.elements.desc.value.trim(),amount:amt})})}
+async function updList(id,fn){const l=clean(S.lists.find(x=>x.id===id)||{});if(!l.id)return;l.items=l.items||[];fn(l);try{await save('lists',l);render()}catch(e){toast(e?.message||String(e))}}
+async function addListItem(f){const t=f.elements.t.value.trim();if(!t)return;const it={id:uid(),text:t,done:false};
+  if(f.elements.qty)it.qty=f.elements.qty.value.trim();if(f.elements.price){const p=f.elements.price.value.trim().replace(',','.');if(p)it.price=+p}
+  await updList(f.dataset.l,l=>{l.items.push(it)});setTimeout(()=>{const n=document.querySelector(`.lsf[data-l="${f.dataset.l}"] input`);n&&n.focus()},50)}
+const DEFAULT_LISTS=[
+ {name:'Fiskeutrustning',kind:'pack',items:['Spön','Rullar','Rod pod / spöställ','Bite alarms och mottagare','Håv','Mottagningsmatta','Vågsäck och våg','Riggar, krokar och tackel','PVA-påsar och nät','Spod och kastpinne','Markeringsflöte','Desinficering för fisk','Kamera och stativ','Tält / bivvy','Sovsäck','Bedchair / liggbrits','Pannlampa och batterier','Powerbank','Kokare, gas och kaffe','Regnkläder','Varma kläder','Första hjälpen','Fiskekort']},
+ {name:'Hund',kind:'dog',items:['Hundmat','Ben och tuggben','Hundgodis','Matskål','Vattenskål','Vatten','Sovsäck / filt för hunden','Liggunderlag','Koppel','Långlina','Sele','Handduk','Bajspåsar','Fästingborttagare','Flytväst för hund','Leksak']},
+ {name:'Mat och inköp',kind:'food',items:['Kaffe','Vatten','Bröd','Pålägg','Korv','Frukost','Middagar','Snacks','Gas / grillkol','Mjölk']}];
+async function createDefaultLists(){if(!ready()){toast('Lagringen är inte klar än');return}for(const d of DEFAULT_LISTS)await save('lists',{name:d.name,kind:d.kind,items:d.items.map(t=>({id:uid(),text:t,done:false}))});render()}
+function vPlanering(){const sub=F.psub||'camp';
+  return `<div class="wrap"><div class="head"><h2>Planering</h2>${sub==='camp'&&!F.camp?'<button class="btn" data-act="new" data-c="campaigns">Ny kampanj</button>':''}</div>
+  <div class="filters"><span class="seg">${[['camp','Kampanjer'],['lists','Listor'],['cal','Kalender']].map(([v,t])=>`<button data-act="psub" data-v="${v}" class="${sub===v?'on':''}">${t}</button>`).join('')}</span></div>
+  ${sub==='camp'?(F.camp&&S.campaigns.find(x=>x.id===F.camp)?campDetail(S.campaigns.find(x=>x.id===F.camp)):campList()):sub==='lists'?listsView():calView()}</div>`}
+const budgetBar=(tot,b)=>b?`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto;margin-top:8px"><span class="bar"><i style="width:${Math.min(100,tot/b*100)}%;${tot>b?'background:var(--red)':''}"></i></span><b>${num(tot,0)} / ${num(b,0)} kr</b></div>`:'';
+function campList(){if(!S.campaigns.length)return `<div class="empty"><h3>Inga kampanjer än</h3><p>Planera en fisketur eller en längre kampanj med datum, vatten, antal fiskare och budget. Kostnader för mäsk från mäskloggen räknas in automatiskt.</p><button class="btn" data-act="new" data-c="campaigns">Planera kampanj</button></div>`;
+  const today=ymd(new Date());const l=[...S.campaigns].sort((a,b)=>{const ua=a.end>=today?0:1,ub=b.end>=today?0:1;return ua-ub||(ua?String(b.start).localeCompare(a.start):String(a.start).localeCompare(b.start))});
+  return `<div class="grid2">${l.map(c=>{const s=campStats(c);return `<button class="card item ${c.status!=='Klar'&&c.end>=today?'pl':''}" style="display:block" data-act="camp" data-id="${esc(c.id)}"><div class="row"><h3 class="sp" style="margin:0">${esc(c.name)}</h3><span class="tag">${esc(c.status||'')}</span></div>
+  <p class="small mute" style="margin:4px 0 8px">${esc(c.start||'')} → ${esc(c.end||'')} · ${s.days} dagar${c.lakeId?' · '+esc(lakeName(c.lakeId)):''}</p>
+  <div class="row small"><span>Kostnad <b>${num(s.total,0)} kr</b></span><span>Per person <b>${num(s.pp,0)} kr</b></span><span>Fångster <b>${s.fish.length}</b></span></div>${budgetBar(s.total,+c.budget)}</button>`}).join('')}</div>`}
+function campDetail(c){const s=campStats(c),l=lake(c.lakeId),hasPermit=(c.costs||[]).some(x=>x.cat==='Fiskekort');
+  return `<div class="row" style="margin-bottom:12px"><button class="btn2" data-act="campback">← Alla kampanjer</button><span class="sp"></span><button class="btn2" data-act="edit" data-c="campaigns" data-id="${esc(c.id)}">Redigera</button></div>
+  <h2 style="margin-bottom:4px">${esc(c.name)}</h2><p class="mute" style="margin:0 0 14px">${esc(c.start)} → ${esc(c.end)} · ${s.days} dagar · ${esc(c.status||'')}${l?' · '+esc(l.name):''} · ${num(+c.anglers||1,0)} fiskare</p>
+  <div class="kpis"><div class="kpi"><span>Total kostnad</span><b>${num(s.total,0)} kr</b></div><div class="kpi"><span>Per person</span><b>${num(s.pp,0)} kr</b></div><div class="kpi"><span>Per dag</span><b>${num(s.pd,0)} kr</b></div><div class="kpi"><span>Mäsk</span><b>${num(s.maskKg,1)} kg</b><small>${num(s.mask,0)} kr</small></div><div class="kpi"><span>Fångster</span><b>${s.fish.length}</b>${s.fish.length?`<small>${num(s.total/s.fish.length,0)} kr per fisk</small>`:''}</div><div class="kpi"><span>Fiskepass</span><b>${s.sess.length}</b></div></div>
+  ${c.budget?`<div class="card" style="margin-bottom:16px"><h3>Budget</h3>${budgetBar(s.total,+c.budget)}<p class="small mute" style="margin:8px 0 0">${s.total>c.budget?'Över budget med '+num(s.total-c.budget,0)+' kr':'Kvar: '+num(c.budget-s.total,0)+' kr'}</p></div>`:''}
+  <div class="card" style="margin-bottom:16px"><h3>Kostnader</h3>
+  <div class="tw" style="border:0"><table><thead><tr><th>Kategori</th><th>Beskrivning</th><th class="n">Belopp</th><th></th></tr></thead><tbody>
+  ${(c.costs||[]).map((x,i)=>`<tr style="cursor:default"><td>${esc(x.cat)}</td><td>${esc(x.desc||'')}</td><td class="n">${num(x.amount,0)} kr</td><td class="n"><button class="btn2 del" style="min-height:36px" data-act="costdel" data-i="${i}" aria-label="Ta bort">×</button></td></tr>`).join('')}
+  ${s.mask?`<tr style="cursor:default"><td>Bete/mäsk</td><td class="mute">Från mäskloggen (automatiskt)</td><td class="n">${num(s.mask,0)} kr</td><td></td></tr>`:''}
+  <tr style="cursor:default"><td colspan="2"><b>Summa</b></td><td class="n"><b>${num(s.total,0)} kr</b></td><td></td></tr></tbody></table></div>
+  <form id="costf" class="row" style="margin-top:12px"><select name="cat" class="fld" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg)">${COSTCATS.map(x=>`<option>${x}</option>`).join('')}</select><input name="desc" placeholder="Beskrivning" style="flex:1;min-width:140px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px"><input name="amount" inputmode="decimal" placeholder="kr" style="width:90px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px"><button class="btn">Lägg till</button></form>
+  ${l&&l.permitCost&&!hasPermit?`<p style="margin:10px 0 0"><button class="btn2" data-act="permitadd">+ Fiskekort ${esc(l.name)} (${num(l.permitCost,0)} kr)</button></p>`:''}</div>
+  ${s.fish.length?`<div class="card" style="margin-bottom:16px"><h3>Fångster under kampanjen</h3><div class="list">${sortDesc(s.fish,'time').map(x=>`<button class="item" data-act="edit" data-c="catches" data-id="${esc(x.id)}"><h3>${kg(x.weight_kg)}</h3><span class="r">${esc(cdate(x))}</span><span class="meta">${esc([x.name,x.species,x.bait].filter(Boolean).join(' · '))}</span></button>`).join('')}</div></div>`:''}
+  ${c.notes?`<p class="mute">${esc(c.notes)}</p>`:''}
+  <p class="small mute">Packlistor och matinköp finns under <b>Listor</b>. Matlistans summa kan läggas till som kostnad här.</p>`}
+function listsView(){if(!S.lists.length)return `<div class="empty"><h3>Inga listor än</h3><p>Skapa tre färdiga listor som du sedan ändrar fritt: fiskeutrustning, hund (mat, ben, sovsäck, koppel …) och mat och inköp med priser.</p><button class="btn" data-act="lsdefaults">Skapa standardlistor</button></div>`;
+  const camps=S.campaigns.filter(c=>c.status!=='Klar');
+  return `<div class="grid2">${[...S.lists].sort((a,b)=>({pack:0,dog:1,food:2}[a.kind]??3)-({pack:0,dog:1,food:2}[b.kind]??3)).map(l=>{const it=l.items||[],done=it.filter(i=>i.done).length,food=l.kind==='food',sum=it.reduce((s,i)=>s+(+i.price||0),0);
+   return `<div class="card"><div class="row"><h3 class="sp" style="margin:0">${esc(l.name)}</h3><span class="mute small">${done} / ${it.length}</span></div>
+   <div class="hb" style="grid-template-columns:1fr;margin:8px 0 10px"><span class="bar"><i style="width:${it.length?done/it.length*100:0}%;background:var(--gold)"></i></span></div>
+   <div style="display:grid;gap:2px">${it.map(i=>`<div class="row" style="gap:6px;flex-wrap:nowrap"><label class="chk sp" style="min-height:40px;${i.done?'color:var(--mute);text-decoration:line-through':''}"><input type="checkbox" data-act="lstoggle" data-l="${esc(l.id)}" data-i="${esc(i.id)}"${i.done?' checked':''}> <span>${esc(i.text)}${food&&(i.qty||i.price)?` <small class="mute">${esc(i.qty||'')}${i.qty&&i.price?' · ':''}${i.price?num(i.price,0)+' kr':''}</small>`:''}</span></label><button class="btn2" style="min-height:36px;padding:0 10px" data-act="lsdel" data-l="${esc(l.id)}" data-i="${esc(i.id)}" aria-label="Ta bort ${esc(i.text)}">×</button></div>`).join('')}</div>
+   <form class="lsf row" data-l="${esc(l.id)}" style="margin-top:10px;flex-wrap:nowrap"><input name="t" placeholder="Lägg till…" style="flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px">${food?'<input name="qty" placeholder="Antal" style="width:70px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:16px"><input name="price" inputmode="decimal" placeholder="kr" style="width:64px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:16px">':''}<button class="btn2">+</button></form>
+   ${food?`<p style="margin:10px 0 0"><b>Summa: ${num(sum,0)} kr</b></p>${camps.length&&sum?`<div class="row" style="margin-top:6px"><select id="f2c_${esc(l.id)}" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:16px">${camps.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><button class="btn2" data-act="food2camp" data-l="${esc(l.id)}">Lägg som kostnad</button></div>`:''}`:''}
+   <div class="row" style="margin-top:10px"><button class="btn2" data-act="lsreset" data-l="${esc(l.id)}">Nollställ kryss</button><span class="sp"></span><button class="btn2 del" data-act="lsremove" data-l="${esc(l.id)}">Ta bort lista</button></div></div>`}).join('')}</div>
+  <form id="lsnewf" class="row" style="margin-top:16px"><input name="n" placeholder="Namn på ny lista, t.ex. Vinterfiske" style="flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px"><button class="btn2">Ny lista</button></form>`}
+function calView(){const cur=F.cal||ymd(new Date()).slice(0,7),[y,m]=cur.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),off=(first.getDay()+6)%7,today=ymd(new Date());
+  const ev={};const add=(d,o)=>{(ev[d]=ev[d]||[]).push(o)};
+  for(const s of S.sessions){const d=String(s.start||'').slice(0,10);if(d.startsWith(cur))add(d,{c:isPlanned(s)?'var(--gold)':'var(--water2)',t:(isPlanned(s)?'Plan: ':'Pass: ')+lakeName(s.lakeId),a:['edit','sessions',s.id]})}
+  for(const x of S.catches){if(x.dateUnknown||x.dateApprox)continue;const d=String(x.time||'').slice(0,10);if(d.startsWith(cur))add(d,{c:'#2e8b57',t:'Fångst '+num(x.weight_kg,1)+' kg',a:['edit','catches',x.id]})}
+  for(const b of S.baitlog){if(String(b.date).startsWith(cur))add(b.date,{c:'#8a6d3b',t:'Mäsk '+num(b.amount_kg,1)+' kg',a:['edit','baitlog',b.id]})}
+  for(const c of S.campaigns){if(!c.start||!c.end)continue;for(let i=1;i<=days;i++){const d=cur+'-'+pad(i);if(inRange(d,c.start,c.end))add(d,{c:'#6b5b95',t:c.name,camp:c.id})}}
+  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
+  for(let i=1;i<=days;i++){const d=cur+'-'+pad(i),e=ev[d]||[];cells.push(`<button class="calc ${d===today?'today':''} ${F.calday===d?'sel':''}" data-act="calday" data-d="${d}"><span class="cn">${i}</span>${e.slice(0,3).map(x=>`<span class="ce" style="background:${x.c}">${esc(x.t)}</span>`).join('')}${e.length>3?`<span class="small mute">+${e.length-3}</span>`:''}</button>`)}
+  const sel=F.calday&&ev[F.calday]||[];
+  return `<div class="row" style="margin-bottom:10px"><button class="btn2" data-act="calnav" data-v="-1" aria-label="Föregående månad">←</button><h3 class="sp" style="margin:0;text-align:center">${['Januari','Februari','Mars','April','Maj','Juni','Juli','Augusti','September','Oktober','November','December'][m-1]} ${y}</h3><button class="btn2" data-act="calnav" data-v="1" aria-label="Nästa månad">→</button></div>
+  <div class="cal">${['Mån','Tis','Ons','Tor','Fre','Lör','Sön'].map(d=>`<div class="cwd">${d}</div>`).join('')}${cells.join('')}</div>
+  <div class="row small" style="margin-top:10px;gap:14px"><span><i class="dot" style="background:var(--water2)"></i> Fiskepass</span><span><i class="dot" style="background:var(--gold)"></i> Planerat pass</span><span><i class="dot" style="background:#2e8b57"></i> Fångst</span><span><i class="dot" style="background:#8a6d3b"></i> Mäskning</span><span><i class="dot" style="background:#6b5b95"></i> Kampanj</span></div>
+  ${F.calday?`<div class="card" style="margin-top:14px"><h3>${esc(F.calday)}</h3>${sel.length?`<div class="list">${sel.map(x=>x.camp?`<button class="item" data-act="camp" data-id="${esc(x.camp)}" onclick="void 0"><h3>${esc(x.t)}</h3><span class="r small">Kampanj</span></button>`:`<button class="item" data-act="${x.a[0]}" data-c="${x.a[1]}" data-id="${esc(x.a[2])}"><h3>${esc(x.t)}</h3></button>`).join('')}</div>`:'<p class="mute small">Inget den här dagen.</p>'}<div class="row" style="margin-top:10px"><button class="btn2" data-act="new" data-c="sessions" data-plan="1">Planera pass</button><button class="btn2" data-act="new" data-c="baitlog">Logga mäskning</button></div></div>`:''}`}
+
 const getP=(o,k)=>k.split('.').reduce((a,x)=>a?.[x],o);
 const setP=(o,k,v)=>{const p=k.split('.');let a=o;for(let i=0;i<p.length-1;i++)a=a[p[i]]=a[p[i]]||{};a[p.at(-1)]=v};
 let cur=null,photos=[],busy=0,delArm=0;
@@ -590,6 +671,7 @@ function openForm(c,id,extra={}){
 function defaults(c){const n=nowLocal();if(c==='catches'){const last=sortDesc(doneSessions(),'start')[0];const act=last&&new Date(last.start)<=new Date()&&new Date(last.end)>=new Date()?last:null;return{species:'Spegelkarp',released:true,time:n,sessionId:act?.id||'',lakeId:act?.lakeId||(S.lakes.length===1?S.lakes[0].id:'')}}
  if(c==='sessions')return{status:'Genomfört',lakeId:S.lakes.length===1?S.lakes[0].id:'',w:{}};if(c==='lakes')return{type:'Sjö'};
  if(c==='baitlog'){const last=sortDesc(S.baitlog,'date')[0];return{date:ymd(new Date()),lakeId:last?.lakeId||(S.lakes.length===1?S.lakes[0].id:''),swim:last?.swim||'',campaign:last?.campaign||'',baitId:last?.baitId||''}}
+ if(c==='campaigns')return{status:'Planerad',anglers:1,start:ymd(new Date()),costs:[]};
  if(c==='baits')return{type:'Boilie'};if(c==='recipes')return{category:'Spodmix'};return{}}
 function updMoon(){const el=$('#moonl');if(!el)return;const v=$('#fm').elements.start.value;if(!v){el.textContent='';return}const m=moon(new Date(v)),lk=lake($('#fm').elements.lakeId.value),s=sunTimes(new Date(v.slice(0,10)+'T12:00'),lk?.lat??HOME.lat,lk?.lon??HOME.lon);el.textContent=`Månfas vid start: ${m.name} (${m.ill} % belyst)`+(s?` · Sol ${hm(s.rise)}–${hm(s.set)}`:'')}
 function drawPhotos(){const el=$('#phs');if(!el)return;el.innerHTML=photos.map((p,i)=>`<div><img src="${esc(photoSrc(p))}" alt=""><button type="button" data-act="rmph" data-i="${i}" aria-label="Ta bort bild">×</button></div>`).join('')}
@@ -606,7 +688,7 @@ async function onSubmit(e){e.preventDefault();if(busy)return;const {c,rec}=cur,f
   if(c==='sessions'&&wxFilled)o.w.src='Open-Meteo';
   if(c==='baitlog'&&o.cost==null&&o.baitId){const b=S.baits.find(x=>x.id===o.baitId);if(b&&b.pricePerKg&&o.amount_kg)o.cost=Math.round(b.pricePerKg*o.amount_kg)}
   if(c==='catches'&&STANDALONE&&!o.w&&o.time&&!o.timeUnknown){const lk=lake(o.lakeId);if(lk&&lk.lat!=null&&lk.lon!=null){err.textContent='Hämtar väder för fångsten…';try{o.w=await Promise.race([wxFor(lk.lat,lk.lon,o.time,o.time),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),8000))])}catch(x){}err.textContent=''}}
-  if(c==='sessions'&&o.end&&o.start&&o.end<o.start){err.textContent='Slut måste vara efter start';return}
+  if((c==='sessions'||c==='campaigns')&&o.end&&o.start&&o.end<o.start){err.textContent='Slut måste vara efter start';return}
   if(c==='catches'&&o.weight_kg!=null&&(o.weight_kg<=0||o.weight_kg>60)){err.textContent='Vikten ser orimlig ut (0–60 kg)';return}
   $('#fsave').disabled=true;try{await save(c,o);closeForm();toast('Sparat');render()}catch(x){err.textContent=x?.message||String(x);$('#fsave').disabled=false}}
 function closeForm(){$('#modal').innerHTML='';cur=null;render()}
@@ -664,11 +746,28 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   else if(a==='impno'){pendingImport=null;$('#impconf').innerHTML=''}
   else if(a==='ghsync')sync();
   else if(a==='msub'){F.msub=t.dataset.v;render()}
+  else if(a==='psub'){F.psub=t.dataset.v;F.camp=null;render()}
+  else if(a==='camp'){F.camp=t.dataset.id;render();scrollTo(0,0)}
+  else if(a==='campback'){F.camp=null;render()}
+  else if(a==='costdel')updCamp(F.camp,c=>{c.costs.splice(+t.dataset.i,1)});
+  else if(a==='permitadd'){const c=S.campaigns.find(x=>x.id===F.camp),l=lake(c?.lakeId);if(l)updCamp(c.id,x=>{x.costs.push({cat:'Fiskekort',desc:'Fiskekort '+l.name,amount:+l.permitCost})})}
+  else if(a==='lstoggle')updList(t.dataset.l,l=>{const it=l.items.find(i=>i.id===t.dataset.i);if(it)it.done=!it.done});
+  else if(a==='lsdel')updList(t.dataset.l,l=>{l.items=l.items.filter(i=>i.id!==t.dataset.i)});
+  else if(a==='lsreset')updList(t.dataset.l,l=>{l.items.forEach(i=>i.done=false)});
+  else if(a==='lsdefaults')createDefaultLists();
+  else if(a==='lsremove'){if(t.dataset.arm){remove('lists',t.dataset.l).then(()=>render())}else{t.dataset.arm=1;t.textContent='Bekräfta: ta bort listan'}}
+  else if(a==='food2camp'){const l=S.lists.find(x=>x.id===t.dataset.l),cid=$('#f2c_'+t.dataset.l)?.value;if(l&&cid){const sum=l.items.reduce((s,i)=>s+(+i.price||0),0);updCamp(cid,c=>{c.costs.push({cat:'Mat',desc:'Matinköp ('+l.name+')',amount:Math.round(sum)})});toast('Lagt till '+num(sum,0)+' kr i kampanjen')}}
+  else if(a==='calnav'){const [y,m]=(F.cal||ymd(new Date()).slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+(+t.dataset.v),1);F.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);F.calday=null;render()}
+  else if(a==='calday'){F.calday=t.dataset.d;render()}
   else if(a==='wxget')doWx(false);
   else if(a==='geolake')geoLake();
   else if(a==='stratsave'){const k=t.dataset.k,ta=$('#strat_'+k);save('strategies',{...(S.strategies.find(s=>s.id===k)||{}),id:k,text:ta.value}).then(()=>toast('Anteckning sparad')).catch(x=>toast(x?.message||String(x)))}
   else if(a==='ghoff'){if(t.dataset.arm){lsSet('gh',{owner:(lsGet('gh')||{}).owner,repo:(lsGet('gh')||{}).repo});syncMsg='';setStore();render()}else{t.dataset.arm=1;t.textContent='Bekräfta: koppla från'}}});
-document.addEventListener('submit',e=>{if(e.target.id!=='ghf')return;e.preventDefault();
+document.addEventListener('submit',e=>{
+  if(e.target.id==='costf'){e.preventDefault();addCost(e.target);return}
+  if(e.target.classList.contains('lsf')){e.preventDefault();addListItem(e.target);return}
+  if(e.target.id==='lsnewf'){e.preventDefault();const n=e.target.elements.n.value.trim();if(n)save('lists',{name:n,kind:'pack',items:[]}).then(()=>render());return}
+  if(e.target.id!=='ghf')return;e.preventDefault();
   const g={owner:$('#gho').value.trim(),repo:$('#ghr').value.trim(),token:$('#ght').value.trim()};
   if(!g.owner||!g.repo||!g.token){$('#ghst').textContent='Fyll i användarnamn, repo och nyckel.';return}
   if(!lsSet('gh',g)){$('#ghst').textContent='Kunde inte spara inställningen i webbläsaren.';return}
