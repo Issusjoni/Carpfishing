@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CarpLog</title>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f3d3b">
-<meta name="claude:search" content="Personlig karpfiskeapp med dashboard, fiskelogg, fångstregistrering, sjöregister och fotogalleri. Man loggar fiskepass med väderförhållanden, registrerar karpar med vikt, längd och bilder och ser statistik som fångster per timme och rekord per sjö. Mörkt sjövatten och brons i färgerna, som en fiskedagbok i appform.">
+<meta name="theme-color" content="#171917">
+<meta name="claude:search" content="Personlig karpfiskeapp med dashboard, fiskelogg, fångstregistrering, sjöregister och fotogalleri. Man loggar fiskepass med väderförhållanden, registrerar karpar med vikt, längd och bilder och ser statistik som fångster per timme och rekord per sjö. Svart och olivgrönt med en illustrerad spegelkarp som logotyp, som ett märke på en fiskejacka.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CarpLog">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1ec,#0b1615);--card:light-dark(#fff,#12211f);--ink:light-dark(#13201e,#e4ebe7);--mute:light-dark(#56655f,#93a39d);--line:light-dark(#d5ddd7,#22332f);--water:light-dark(#0f3d3b,#0a2b29);--water2:light-dark(#165552,#11403c);--gold:#d9a03a;--goldink:light-dark(#8a5806,#e9b75a);--soft:light-dark(#e3e9e4,#182b28);--red:light-dark(#b3261e,#ff8a80)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#171917;--card:#292D25;--ink:#ECE8D2;--mute:#A9A78C;--line:#3C4135;--water:#1F221C;--water2:#7A7848;--gold:#C7C083;--goldink:#C7C083;--soft:#34382F;--red:#E8897E;--bg2:#292D25}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
@@ -24,33 +25,40 @@ h1,h2,h3,.big{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;li
 h2{font-size:26px}h3{font-size:19px}
 button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header.top{background:var(--water);color:#eaf2ee;position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+header.top{background:var(--bg);border-bottom:1px solid var(--line);color:var(--ink);position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
 header.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
-.logo{font:700 24px "Barlow Semi Condensed",sans-serif;letter-spacing:.2px;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.logo{font:700 24px "Barlow Semi Condensed",sans-serif;letter-spacing:.2px;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.logo img{height:42px;width:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .logo b{color:var(--gold)}
 nav.tabs{display:flex;gap:2px;flex:1}
-nav.tabs a{color:#cfe0da;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500;white-space:nowrap}
-nav.tabs a.on{background:rgba(255,255,255,.12);color:#fff}
-.store{font-size:13px;color:#b9cdc6;white-space:nowrap;display:flex;align-items:center;gap:6px}
+nav.tabs a{color:#BDBBA1;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500;white-space:nowrap}
+nav.tabs a.on{background:rgba(199,192,131,.16);color:var(--gold)}
+.store{font-size:13px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
 .store i{width:8px;height:8px;border-radius:50%;background:#999;display:inline-block}
 .store.cloud i{background:#6fd39a}.store.local i{background:var(--gold)}
-@media(max-width:860px){nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--water);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:30;border-top:1px solid rgba(255,255,255,.1)}nav.tabs a{font-size:12px;padding:10px 2px;flex:1;text-align:center}header.top .wrap{justify-content:space-between}}
+@media(max-width:860px){nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:30;border-top:1px solid var(--line)}nav.tabs a{font-size:12px;padding:10px 2px;flex:1;text-align:center}header.top .wrap{justify-content:space-between}}
 @media(min-width:861px){body{padding-bottom:40px}}
 main{padding-block:24px}
-.hero{background:var(--water);color:#eaf2ee;margin-top:-24px;margin-bottom:24px}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding-block:28px}
-.hero h1{font-size:clamp(34px,5vw,50px);color:#fff}
-.hero p{color:#c3d6cf;margin:10px 0 0;max-width:52ch}
+.hero{background:linear-gradient(160deg,var(--bg2),var(--bg) 85%);border-bottom:1px solid var(--line);color:var(--ink);margin-top:-24px;margin-bottom:24px}
+.hero .wrap{--lw:clamp(120px,13vw,180px);display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--lw);gap:clamp(16px,3vw,36px);align-items:center;padding-block:28px}
+.hero .hmid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:1000px){.hero .hmid{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(34px,5vw,50px);color:var(--ink)}
+.hero .brand{display:flex;gap:22px;align-items:center}
+.hero .herologo{width:var(--lw);height:auto;aspect-ratio:4/5;object-fit:contain;justify-self:center;filter:drop-shadow(0 6px 16px rgba(0,0,0,.55))}
+@media(max-width:700px){.hero .wrap{--lw:min(38vw,160px);grid-template-columns:1fr 1fr;row-gap:20px}.hero .hl{order:1}.hero .hr{order:2}.hero .hmid{order:3;grid-column:1/-1}}
+@media(max-width:330px){.hero .wrap{grid-template-columns:1fr}}
+.hero p{color:#CFCCB2;margin:10px 0 0;max-width:52ch}
 .hero .rec{margin-top:18px;display:flex;gap:28px;flex-wrap:wrap}
-.hero .rec div span{display:block;font-size:13px;color:#a9c1b9}
+.hero .rec div span{display:block;font-size:13px;color:var(--mute)}
 .hero .rec div b{font:700 34px "Barlow Semi Condensed",sans-serif;color:var(--gold)}
 .hero .heroimg{width:100%;aspect-ratio:2/1;object-fit:cover;object-position:55% 50%;display:block;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-@media(max-width:700px){.hero .wrap{grid-template-columns:1fr}}
+
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
 .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .head h2{flex:1}
-.btn{background:var(--gold);color:#1d1404;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+.btn{background:var(--gold);color:#171917;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
 .btn2{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn:disabled{opacity:.5;cursor:default}
 .del{color:var(--red)}
@@ -92,7 +100,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .filters input{flex:1;min-width:160px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:var(--card);min-height:42px;padding:0 12px;cursor:pointer}
-.seg button.on{background:var(--water);color:#fff}
+.seg button.on{background:var(--gold);color:#171917}
 .tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -127,7 +135,7 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lb p{color:#eee;margin:0;text-align:center}
 .banner{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:15px}
 .banner b{color:var(--goldink)}
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border-radius:50%;background:var(--gold);color:#1d1404;border:0;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border-radius:50%;background:var(--gold);color:#171917;border:0;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 @media(min-width:861px){.fab{bottom:28px}}
 .qm{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(156px + env(safe-area-inset-bottom,0px));z-index:40;display:grid;gap:8px}
 @media(min-width:861px){.qm{bottom:96px}}
@@ -135,7 +143,13 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .plan{display:grid;gap:12px}
 .plan .card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px}
 .plan .no{grid-row:span 2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 20px "Barlow Semi Condensed",sans-serif;background:var(--soft)}
-.plan .done .no{background:var(--gold);color:#1d1404}
+.plan .done .no{background:var(--gold);color:#171917}
+.profile{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+.profile img{width:130px;height:auto;flex:none}
+.profile h2{font-size:32px;color:var(--gold)}
+.profile .pst{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px}
+.profile .pst b{font:700 24px "Barlow Semi Condensed",sans-serif;display:block}
+.profile .pst span{font-size:13px;color:var(--mute)}
 .plan ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:15px}
 .err{color:var(--red);font-size:14px;grid-column:1/-1}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:15px}
@@ -157,7 +171,7 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="logo" href="#oversikt">Carp<b>Log</b></a>
+<a class="logo" href="#oversikt"><img src="logo.webp" alt="CarpLog-logotyp" width="34" height="42"><span>Carp<b>Log</b></span></a>
 <nav class="tabs" id="nav"></nav>
 <span class="store" id="store"><i></i><span>Startar…</span></span>
 </div></header>
@@ -292,7 +306,7 @@ const isPlanned=s=>s.status==='Planerat';
 const doneSessions=()=>S.sessions.filter(s=>!isPlanned(s));
 const hours=s=>{const a=new Date(s.start),b=new Date(s.end);const h=(b-a)/36e5;return isFinite(h)&&h>0?h:0};
 const catchesOf=sid=>S.catches.filter(c=>c.sessionId===sid);
-const PLACE='data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'><rect width='40' height='30' fill='#165552'/><path d='M8 15 Q18 6 28 15 Q18 24 8 15Z M28 15 L34 10 L34 20Z' fill='#d9a03a'/></svg>");
+const PLACE='data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'><rect width='40' height='30' fill='#292D25'/><path d='M8 15 Q18 6 28 15 Q18 24 8 15Z M28 15 L34 10 L34 20Z' fill='#C7C083'/></svg>");
 const photoSrc=p=>!p?'':p.startsWith('data:')?p:p.startsWith('ph_')?(PH[p]||PLACE):'/_blob/'+encodeURIComponent(p);
 const sortDesc=(a,k)=>[...a].sort((x,y)=>String(y[k]||'').localeCompare(String(x[k]||'')));
 function stats(list=S.catches,sess=doneSessions()){
@@ -335,12 +349,12 @@ function vOversikt(){
   const latest=sortDesc(S.catches,'time').slice(0,8);
   const empty=!S.lakes.length&&!S.sessions.length&&!S.catches.length;
   const k=(l,v,s='',t='')=>`<div class="kpi"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}${t?`<span class="tag">${t}</span>`:''}</div>`;
-  return `<section class="hero"><div class="wrap"><div>
+  return `<section class="hero"><div class="wrap"><img class="herologo hl" src="logo.webp" alt="CarpLog – Get out of my territory – Issusjoni" width="180" height="225"><div class="hmid"><div>
   <h1>${empty?'Välkommen till din karpdagbok':st.big?`Rekordet står på ${kg(st.big.weight_kg)}`:'Din karpdagbok'}</h1>
   <p>${empty?'Börja med att lägga till ditt favoritvatten, logga ett fiskepass och registrera fångsterna. Allt sparas permanent.':st.big?`${esc(st.big.name||st.big.species||'Karp')} från ${esc(lakeName(st.big.lakeId))}, ${esc(cdate(st.big))}.`:'Inga fångster registrerade än.'}</p>
   <div class="rec"><div><span>Karpar totalt</span><b>${st.n}</b></div><div><span>Fiskepass</span><b>${st.sessions}</b></div><div><span>Fisketimmar</span><b>${num(st.hours,0)}</b></div></div>
   ${empty?'<div class="row" style="margin-top:18px"><button class="btn" data-act="new" data-c="lakes">Lägg till första sjön</button></div>':''}
-  </div><img class="heroimg" src="hero.jpg" alt="Johan med en spegelkarp i vassen"></div></section>
+  </div><img class="heroimg" src="hero.jpg" alt="Johan med en spegelkarp i vassen"></div><img class="herologo hr" src="bamse.webp" alt="Bamsefishingbuddy – Sgt at arms" width="180" height="225"></div></section>
   <div class="wrap">${migrateBanner()}
   <div class="kpis">
   ${k('Fiskepass',st.sessions)}${k('Fångade karpar',st.n)}${k('Största karpen',st.big?kg(st.big.weight_kg):'–',st.big?esc(lakeName(st.big.lakeId)):'')}
@@ -408,7 +422,9 @@ function vPlan(){
   [4,'Väder, statistik och analys',1,['Klart i GitHub-versionen: prognos på översikten, automatiskt väder på pass och fångster (Open-Meteo, ingen nyckel) och position via GPS.','Analys klar: Fångster → Analys visar fångster och fångst per timme mot tryck, trend, vind, temperatur, himmel, månfas, tid på dygnet, månad och bete.','claude.ai-versionen kan inte hämta väder, eftersom publicerade sidor blockerar externa anrop.']],
   [5,'Carp ID, Carp Forecast och AI-funktioner',0,['Körs via Claude inifrån appen. Kräver ingen API-nyckel, men du godkänner åtkomst första gången och det räknas mot din Claude-användning.']],
   [6,'Lagring, offline, säkerhetskopiering, iPhone',1,['claude.ai-versionen: permanent molnlagring, synkas mellan enheter.','GitHub-versionen: sparas på enheten (IndexedDB), fungerar offline och kan installeras som app.','Säkerhetskopia: export och import av JSON med bilder, klar.','iPhone: Safari → Dela → Lägg till på hemskärmen.']]];
-  return `<div class="wrap"><div class="head"><h2>Backup</h2></div>
+  const ps=stats();
+  return `<div class="wrap"><div class="card profile"><img src="logo.webp" alt="CarpLog-logotyp" width="130" height="162"><div><h2>Issusjoni</h2><p class="mute" style="margin:4px 0 0">Johans karpfiske · Get out of my territory</p><div class="pst"><div><b>${S.lakes.length}</b><span>Sjöar</span></div><div><b>${ps.sessions}</b><span>Fiskepass</span></div><div><b>${ps.n}</b><span>Karpar</span></div><div><b>${ps.big?kg(ps.big.weight_kg):'–'}</b><span>Rekord</span></div></div></div></div>
+  <div class="head"><h2>Backup</h2></div>
   <div class="card" style="margin-bottom:24px"><p style="margin:0 0 12px">Exportera allt (sjöar, pass, fångster och bilder) till en JSON-fil. Samma fil kan importeras i CarpLog på claude.ai eller i din egen version på GitHub. Poster med samma id skrivs över, inget annat tas bort.</p>
   <div class="row"><button class="btn" data-act="export" id="expbtn">Exportera backup</button><label class="btn2">Importera backup<input type="file" id="impin" accept="application/json,.json" hidden></label></div>
   <p class="small mute" id="bkst" style="margin:10px 0 0">${S.lakes.length} sjöar · ${S.sessions.length} pass · ${S.catches.length} fångster</p><div id="impconf"></div></div>
