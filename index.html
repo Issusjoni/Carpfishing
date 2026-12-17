@@ -178,10 +178,56 @@ const IDB={db:null,
  open(){return new Promise((res,rej)=>{try{const r=indexedDB.open('carplog',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
  get(k){return new Promise((res,rej)=>{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
  set(k,v){return new Promise((res,rej)=>{const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}};
+let T={};/* raderade poster: id -> tidsstämpel (för synk) */
+const PH={};/* foto-id -> objectURL */
 async function loadLocal(){try{await IDB.open()}catch(e){IDB.db=null}
  for(const c of COLS){let v=null;if(IDB.db)try{v=await IDB.get('local.'+c)}catch(e){}S[c]=v||lsGet('local.'+c)||[]}
- try{navigator.storage?.persist?.()}catch(e){}}
+ if(IDB.db)try{T=(await IDB.get('local.tombs'))||{}}catch(e){}
+ try{navigator.storage?.persist?.()}catch(e){}
+ await migratePhotos();await loadPhotos()}
 async function persistLocal(c){if(IDB.db){try{await IDB.set('local.'+c,S[c]);return true}catch(e){}}return lsSet('local.'+c,S[c])}
+async function persistTombs(){if(IDB.db)try{await IDB.set('local.tombs',T)}catch(e){}}
+async function storePhoto(blob){const id='ph_'+uid();if(!IDB.db)throw new Error('Enhetens lagring är inte tillgänglig');await IDB.set('photo.'+id,blob);PH[id]=URL.createObjectURL(blob);return id}
+async function getPhotoBlob(id){if(!IDB.db)return null;try{return await IDB.get('photo.'+id)}catch(e){return null}}
+async function dataToPh(d){try{return await storePhoto(await (await fetch(d)).blob())}catch(e){return d}}
+async function migratePhotos(){if(!IDB.db)return;let ch=0;for(const c of S.catches){const ps=c.photos||[];if(ps.some(p=>String(p).startsWith('data:'))){c.photos=[];for(const p of ps)c.photos.push(String(p).startsWith('data:')?await dataToPh(p):p);c.ts=Date.now();ch=1}}if(ch)await persistLocal('catches')}
+async function loadPhotos(){for(const c of S.catches)for(const p of (c.photos||[]))if(String(p).startsWith('ph_')&&!PH[p]){const b=await getPhotoBlob(p);if(b)PH[p]=URL.createObjectURL(b)}}
+
+/* ---------- synk via GitHub (endast egen version) ---------- */
+const ghCfg=()=>{const g=lsGet('gh');return g&&g.owner&&g.repo&&g.token?g:null};
+let syncMsg='',syncing=false,syncAgain=0,syncT=null,lastSync=0;
+const b64enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const blobB64=b=>blobToData(b).then(d=>d.split(',')[1]);
+async function gh(path,opt={}){const g=ghCfg();const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path}`,{method:opt.method||'GET',cache:'no-store',headers:{Authorization:'Bearer '+g.token,Accept:opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body?JSON.stringify(opt.body):undefined});
+ if(r.status===404&&!opt.method)return null;
+ if(!r.ok){const e=new Error(r.status===401?'Nyckeln är ogiltig eller har gått ut':r.status===403?'Nyckeln saknar behörighet till repot':r.status===404?'Repot hittades inte':'GitHub svarade '+r.status);e.status=r.status;throw e}
+ return opt.raw?r:r.json()}
+const recTs=o=>o.ts||Date.parse(o.updatedAt||o.createdAt||0)||0;
+function mergeArr(loc,rem,tombs){const m=new Map();for(const o of rem)m.set(o.id,o);for(const o of loc){const p=m.get(o.id);if(!p||recTs(o)>=recTs(p))m.set(o.id,o)}return [...m.values()].filter(o=>!(tombs[o.id]&&tombs[o.id]>=recTs(o)))}
+function scheduleSync(){if(!STANDALONE||!ghCfg())return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500)}
+function setSync(m){syncMsg=m;setStore();const e=$('#ghst');if(e)e.textContent=m}
+async function sync(){
+ if(!STANDALONE||!ghCfg()||mode!=='local')return;
+ if(syncing){syncAgain=Math.max(syncAgain,1);return}
+ syncing=true;setSync('Synkar…');let changed=false;
+ try{
+  const meta=await gh('data/carplog.json');let rem={lakes:[],sessions:[],catches:[],tombs:{}},sha=null,remTxt='';
+  if(meta){sha=meta.sha;remTxt=meta.content?b64dec(meta.content):await (await gh('data/carplog.json',{raw:1})).text();rem={...rem,...JSON.parse(remTxt)}}
+  const tombs={...(rem.tombs||{})};for(const [k,v] of Object.entries(T))tombs[k]=Math.max(tombs[k]||0,v);
+  const before=JSON.stringify([S.lakes,S.sessions,S.catches]);
+  for(const c of COLS)S[c]=mergeArr(S[c],rem[c]||[],tombs);T=tombs;
+  if(JSON.stringify([S.lakes,S.sessions,S.catches])!==before){changed=true;for(const c of COLS)await persistLocal(c)}
+  await persistTombs();
+  const refs=[...new Set(S.catches.flatMap(c=>c.photos||[]).filter(p=>String(p).startsWith('ph_')))];
+  const remPh=new Set(((await gh('photos'))||[]).map(x=>x.name));
+  let up=0;for(const id of refs)if(!remPh.has(id+'.jpg')){const b=await getPhotoBlob(id);if(b){up++;setSync('Laddar upp bild '+up+'…');await gh('photos/'+id+'.jpg',{method:'PUT',body:{message:'Foto '+id,content:await blobB64(b)}})}}
+  const out=JSON.stringify({app:'CarpLog',format:1,lakes:S.lakes,sessions:S.sessions,catches:S.catches,tombs:T},null,1);
+  if(out!==remTxt){try{await gh('data/carplog.json',{method:'PUT',body:{message:'Synk '+nowLocal(),content:b64enc(out),...(sha?{sha}:{})}})}catch(e){if(e.status===409||e.status===422){syncAgain=Math.max(syncAgain,1)}else throw e}}
+  let dn=0;for(const id of refs)if(!PH[id]&&remPh.has(id+'.jpg')){const b=await getPhotoBlob(id);if(b){PH[id]=URL.createObjectURL(b);continue}dn++;setSync('Hämtar bild '+dn+'…');const bl=await (await gh('photos/'+id+'.jpg',{raw:1})).blob();if(IDB.db)await IDB.set('photo.'+id,bl);PH[id]=URL.createObjectURL(bl);changed=true}
+  lastSync=Date.now();setSync('Synkad '+hm(new Date()));
+ }catch(e){setSync('Ej synkad: '+(navigator.onLine===false?'ingen uppkoppling':(e?.message||e)))}
+ finally{syncing=false;if(changed&&!$('#modal').firstChild)render();if(syncAgain&&syncAgain<4){syncAgain++;setTimeout(sync,1200)}else syncAgain=0}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -199,26 +245,26 @@ function sunTimes(date,lat,lng){const lw=rad*-lng,phi=rad*lat,d=date.valueOf()/D
 function moon(date){let a=((date-Date.UTC(2000,0,6,18,14))/DAY/29.530588853)%1;if(a<0)a+=1;const ill=Math.round((1-Math.cos(2*Math.PI*a))/2*100);const n=a<.034||a>.966?'Nymåne':a<.216?'Tilltagande skära':a<.284?'Första kvarteret':a<.466?'Tilltagande måne':a<.534?'Fullmåne':a<.716?'Avtagande måne':a<.784?'Sista kvarteret':'Avtagande skära';return{name:n,ill,age:a*29.53}}
 
 /* ---------- lagring ---------- */
-function setStore(){const el=$('#store');el.className='store '+(mode==='cloud'?'cloud':mode==='local'?'local':'');el.lastElementChild.textContent=mode==='cloud'?'Sparas i molnet':mode==='local'?(STANDALONE?'Sparas på enheten':'Sparas lokalt'):'Ansluter…';el.title=mode==='cloud'?'Data sparas permanent i ditt CarpLog-konto och syns på alla dina enheter.':mode==='local'?'Data sparas på den här enheten. Exportera backup regelbundet under Mer.':''}
+function setStore(){const el=$('#store');el.className='store '+(mode==='cloud'?'cloud':mode==='local'?'local':'');el.lastElementChild.textContent=mode==='cloud'?'Sparas i molnet':mode==='local'?(STANDALONE?(ghCfg()?(syncMsg.startsWith('Ej')?'Ej synkad':syncMsg||'Synk via GitHub'):'Sparas på enheten'):'Sparas lokalt'):'Ansluter…';el.title=mode==='cloud'?'Data sparas permanent i ditt CarpLog-konto och syns på alla dina enheter.':mode==='local'?'Data sparas på den här enheten. Exportera backup regelbundet under Mer.':''}
 const ready=()=>mode==='local'||(mode==='cloud'&&loaded.size===COLS.length);
 const clean=o=>JSON.parse(JSON.stringify(o));
 async function save(c,obj){
   if(!ready())throw new Error('Lagringen är inte klar än. Vänta några sekunder.');
-  const o=clean(obj);o.id=o.id||uid();if(!o.createdAt)o.createdAt=nowLocal();o.updatedAt=nowLocal();
+  const o=clean(obj);o.id=o.id||uid();o.ts=Date.now();if(!o.createdAt)o.createdAt=nowLocal();o.updatedAt=nowLocal();
   const i=S[c].findIndex(x=>x.id===o.id);if(i>=0)S[c][i]=o;else S[c].push(o);
   if(mode==='cloud'){const {id,...data}=o;await db.doc(c+'/'+id).set(data);lsSet('cache.'+c,S[c])}
-  else if(!(await persistLocal(c)))throw new Error('Enhetens lagring är full. Exportera en backup och ta bort gamla bilder.');
+  else{if(!(await persistLocal(c)))throw new Error('Enhetens lagring är full. Exportera en backup och ta bort gamla bilder.');scheduleSync()}
   return o}
 async function remove(c,id){
   S[c]=S[c].filter(x=>x.id!==id);
-  if(mode==='cloud'){await db.doc(c+'/'+id).delete();lsSet('cache.'+c,S[c])}else await persistLocal(c)}
+  if(mode==='cloud'){await db.doc(c+'/'+id).delete();lsSet('cache.'+c,S[c])}else{T[id]=Date.now();await persistLocal(c);await persistTombs();scheduleSync()}}
 function localCount(){return COLS.reduce((a,c)=>a+((lsGet('local.'+c)||[]).length),0)}
 async function migrateLocal(){
   for(const c of COLS){for(const o of (lsGet('local.'+c)||[])){if(!S[c].some(x=>x.id===o.id)){const {id,...d}=o;await db.doc(c+'/'+id).set(d)}}lsSet('local.'+c,[])}
   toast('Lokala poster flyttade till molnet');render()}
 async function connect(){
   const cl=window.claude;
-  if(!cl||typeof cl.use!=='function'){await loadLocal();mode='local';setStore();render();return}
+  if(!cl||typeof cl.use!=='function'){await loadLocal();mode='local';setStore();render();sync();return}
   for(const c of COLS)S[c]=lsGet('cache.'+c)||[];
   setStore();render();
   const t=setTimeout(()=>{if(mode==='init'){mode='local';for(const c of COLS)S[c]=lsGet('local.'+c)||[];setStore();render()}},20000);
@@ -236,7 +282,8 @@ const isPlanned=s=>s.status==='Planerat';
 const doneSessions=()=>S.sessions.filter(s=>!isPlanned(s));
 const hours=s=>{const a=new Date(s.start),b=new Date(s.end);const h=(b-a)/36e5;return isFinite(h)&&h>0?h:0};
 const catchesOf=sid=>S.catches.filter(c=>c.sessionId===sid);
-const photoSrc=p=>!p?'':p.startsWith('data:')?p:'/_blob/'+encodeURIComponent(p);
+const PLACE='data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'><rect width='40' height='30' fill='#165552'/><path d='M8 15 Q18 6 28 15 Q18 24 8 15Z M28 15 L34 10 L34 20Z' fill='#d9a03a'/></svg>");
+const photoSrc=p=>!p?'':p.startsWith('data:')?p:p.startsWith('ph_')?(PH[p]||PLACE):'/_blob/'+encodeURIComponent(p);
 const sortDesc=(a,k)=>[...a].sort((x,y)=>String(y[k]||'').localeCompare(String(x[k]||'')));
 function stats(list=S.catches,sess=doneSessions()){
   const w=list.map(c=>+c.weight_kg).filter(x=>x>0);const h=sess.reduce((a,s)=>a+hours(s),0);
@@ -355,8 +402,25 @@ function vPlan(){
   <div class="card" style="margin-bottom:24px"><p style="margin:0 0 12px">Exportera allt (sjöar, pass, fångster och bilder) till en JSON-fil. Samma fil kan importeras i CarpLog på claude.ai eller i din egen version på GitHub. Poster med samma id skrivs över, inget annat tas bort.</p>
   <div class="row"><button class="btn" data-act="export" id="expbtn">Exportera backup</button><label class="btn2">Importera backup<input type="file" id="impin" accept="application/json,.json" hidden></label></div>
   <p class="small mute" id="bkst" style="margin:10px 0 0">${S.lakes.length} sjöar · ${S.sessions.length} pass · ${S.catches.length} fångster</p><div id="impconf"></div></div>
+  ${STANDALONE?ghCard():''}
   <div class="head"><h2>Färdplan</h2></div><div class="plan">${P.map(([n,t,d,u])=>`<div class="card ${d?'done':''}"><span class="no">${n}</span><h3 style="margin:0">${t}</h3><ul>${u.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
   <p class="mute small" style="margin-top:16px">Lagring just nu: ${mode==='cloud'?'molnet (permanent, alla dina enheter)':mode==='local'?'endast denna webbläsare':'ansluter'}.</p></div>`}
+function ghCard(){const g=lsGet('gh')||{};const on=!!ghCfg();
+ return `<div class="head"><h2>Synk mellan enheter</h2></div><div class="card" style="margin-bottom:24px">
+ <p style="margin:0 0 12px">${on?'Synk via GitHub är aktiv. Ändringar skickas automatiskt och hämtas när appen öppnas.':'Koppla appen till ett <b>privat</b> GitHub-repo så delar dator och telefon samma dagbok. Gör samma inställning på varje enhet.'}</p>
+ <form class="fm" id="ghf" autocomplete="off">
+ <label class="fld"><span>GitHub-användarnamn</span><input id="gho" value="${esc(g.owner||'')}" autocapitalize="off" spellcheck="false"></label>
+ <label class="fld"><span>Datarepo (privat)</span><input id="ghr" value="${esc(g.repo||'carplog-data')}" autocapitalize="off" spellcheck="false"></label>
+ <label class="fld full"><span>Åtkomstnyckel (fine-grained token)</span><input id="ght" type="password" value="${esc(g.token||'')}" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+ <div class="acts"><button class="btn" type="submit">${on?'Spara':'Koppla och synka'}</button>${on?'<button class="btn2" type="button" data-act="ghsync">Synka nu</button><span class="sp"></span><button class="btn2 del" type="button" data-act="ghoff">Koppla från</button>':''}</div></form>
+ <p class="small" id="ghst" style="margin:10px 0 0">${esc(syncMsg)}</p>
+ ${on?'':`<details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Så skapar du repo och nyckel</summary><ol class="small mute" style="padding-left:20px;margin:6px 0 0">
+ <li>github.com → <b>+</b> → New repository. Namn <b>carplog-data</b>, välj <b>Private</b>, kryssa i <b>Add a README</b>, Create.</li>
+ <li>Profilbild → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+ <li>Repository access: <b>Only select repositories</b> → carplog-data.</li>
+ <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Inget annat.</li>
+ <li>Välj lång giltighetstid, Generate token, kopiera nyckeln och klistra in ovan.</li></ol>
+ <p class="small mute">Nyckeln sparas bara på den här enheten och ger bara åtkomst till datarepot.</p></details>`}</div>`}
 function migrateBanner(){const n=mode==='cloud'?localCount():0;return n?`<div class="banner"><b>${n} poster</b> finns bara sparade lokalt i den här webbläsaren. <button class="btn2" data-act="migrate">Flytta till molnet</button></div>`:mode==='local'&&!STANDALONE?`<div class="banner">Molnlagring är inte tillgänglig i den här vyn. Det du sparar finns bara i den här webbläsaren.</div>`:''}
 
 function render(){
@@ -416,7 +480,7 @@ function drawPhotos(){const el=$('#phs');if(!el)return;el.innerHTML=photos.map((
 function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>b?res({b,cv}):rej(new Error('Kunde inte läsa bilden')),'image/jpeg',.82)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Bildformatet stöds inte'))};im.src=u})}
 async function onPhotos(e){const files=[...e.target.files];e.target.value='';const st=$('#phst');busy++;$('#fsave').disabled=true;
   for(const [i,f] of files.entries()){st.textContent=`Bearbetar bild ${i+1} av ${files.length}…`;
-   try{if(assets){const {b}=await shrink(f,1800);const r=await assets.upload(b);photos.push(r.id)}else{const {cv}=await shrink(f,900);photos.push(cv.toDataURL('image/jpeg',.72))}drawPhotos()}catch(err){st.textContent='Fel: '+(err?.message||err);busy--;$('#fsave').disabled=false;return}}
+   try{if(assets){const {b}=await shrink(f,1800);const r=await assets.upload(b);photos.push(r.id)}else if(STANDALONE&&IDB.db){const {b}=await shrink(f,1600);photos.push(await storePhoto(b))}else{const {cv}=await shrink(f,900);photos.push(cv.toDataURL('image/jpeg',.72))}drawPhotos()}catch(err){st.textContent='Fel: '+(err?.message||err);busy--;$('#fsave').disabled=false;return}}
   st.textContent=assets?'':mode==='cloud'?'':'Bilder sparas lokalt i webbläsaren (begränsat utrymme).';busy--;if(!busy)$('#fsave').disabled=false}
 async function onSubmit(e){e.preventDefault();if(busy)return;const {c,rec}=cur,fm=e.target,err=$('#ferr');const o=clean(rec);
   for(const f of FORMS[c].f){if(!f.k||f.t==='photos')continue;const el=fm.elements[f.k];let v;
@@ -441,7 +505,7 @@ const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()
 const bk=m=>{const e=$('#bkst');if(e)e.textContent=m};
 async function doExport(){
   const out={app:'CarpLog',format:1,exportedAt:nowLocal(),lakes:clean(S.lakes),sessions:clean(S.sessions),catches:clean(S.catches)};
-  let i=0;for(const c of out.catches){const ph=[];for(const p of (c.photos||[])){i++;bk('Packar bild '+i+'…');if(p.startsWith('data:'))ph.push(p);else try{ph.push(await blobToData(await (await fetch(photoSrc(p))).blob()))}catch(e){}}c.photos=ph}
+  let i=0;for(const c of out.catches){const ph=[];for(const p of (c.photos||[])){i++;bk('Packar bild '+i+'…');if(p.startsWith('data:'))ph.push(p);else if(p.startsWith('ph_')){const b=await getPhotoBlob(p);if(b)ph.push(await blobToData(b))}else try{ph.push(await blobToData(await (await fetch(photoSrc(p))).blob()))}catch(e){}}c.photos=ph}
   const name='carplog-backup-'+ymd(new Date())+'.json',txt=JSON.stringify(out);
   if(!STANDALONE){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:txt});bk('Backup sparad: '+name);return}}catch(e){bk('Nedladdningen avbröts.');return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);bk('Backup sparad: '+name)}
@@ -453,7 +517,7 @@ async function onImportFile(f){
 async function doImport(){const d=pendingImport;pendingImport=null;$('#impconf').innerHTML='';if(!ready()){bk('Lagringen är inte klar än.');return}
   let n=0;const tot=(d.lakes||[]).length+(d.sessions||[]).length+d.catches.length;
   try{for(const c of COLS)for(const o of (d[c]||[])){if(!o||!o.id)continue;const r=clean(o);
-    if(c==='catches'){const ph=[];for(const p of (r.photos||[])){if(String(p).startsWith('data:')){if(assets){try{const b=await (await fetch(p)).blob();ph.push((await assets.upload(b)).id)}catch(e){}}else ph.push(p)}else if(/^[0-9a-f]{32}$/.test(p)&&mode==='cloud')ph.push(p)}r.photos=ph}
+    if(c==='catches'){const ph=[];for(const p of (r.photos||[])){if(String(p).startsWith('data:')){if(assets){try{const b=await (await fetch(p)).blob();ph.push((await assets.upload(b)).id)}catch(e){}}else ph.push(STANDALONE&&IDB.db?await dataToPh(p):p)}else if(/^[0-9a-f]{32}$/.test(p)&&mode==='cloud')ph.push(p)}r.photos=ph}
     const keep={createdAt:r.createdAt};await save(c,r);if(keep.createdAt){}n++;bk('Importerar '+n+' av '+tot+'…')}
    bk(n+' poster importerade.');render()}catch(e){bk('Importen stoppades efter '+n+' poster: '+(e?.message||e))}}
 
@@ -473,7 +537,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   else if(a==='migrate')migrateLocal();
   else if(a==='export'){t.disabled=true;doExport().finally(()=>{t.disabled=false})}
   else if(a==='impgo')doImport();
-  else if(a==='impno'){pendingImport=null;$('#impconf').innerHTML=''}});
+  else if(a==='impno'){pendingImport=null;$('#impconf').innerHTML=''}
+  else if(a==='ghsync')sync();
+  else if(a==='ghoff'){if(t.dataset.arm){lsSet('gh',{owner:(lsGet('gh')||{}).owner,repo:(lsGet('gh')||{}).repo});syncMsg='';setStore();render()}else{t.dataset.arm=1;t.textContent='Bekräfta: koppla från'}}});
+document.addEventListener('submit',e=>{if(e.target.id!=='ghf')return;e.preventDefault();
+  const g={owner:$('#gho').value.trim(),repo:$('#ghr').value.trim(),token:$('#ght').value.trim()};
+  if(!g.owner||!g.repo||!g.token){$('#ghst').textContent='Fyll i användarnamn, repo och nyckel.';return}
+  if(!lsSet('gh',g)){$('#ghst').textContent='Kunde inte spara inställningen i webbläsaren.';return}
+  render();sync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>20000)sync()});
+addEventListener('online',()=>sync());
 document.addEventListener('change',e=>{if(e.target.id==='impin'&&e.target.files[0]){onImportFile(e.target.files[0]);e.target.value=''}if(e.target.id==='fy'){F.year=e.target.value;render()}if(e.target.id==='fl'){F.lake=e.target.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='fq'){F.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#fq');q.focus();q.setSelectionRange(pos,pos)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').firstChild)closeForm()});
