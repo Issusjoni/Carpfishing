@@ -354,7 +354,7 @@ function vOversikt(){
   <p>${empty?'Börja med att lägga till ditt favoritvatten, logga ett fiskepass och registrera fångsterna. Allt sparas permanent.':st.big?`${esc(st.big.name||st.big.species||'Karp')} från ${esc(lakeName(st.big.lakeId))}, ${esc(cdate(st.big))}.`:'Inga fångster registrerade än.'}</p>
   <div class="rec"><div><span>Karpar totalt</span><b>${st.n}</b></div><div><span>Fiskepass</span><b>${st.sessions}</b></div><div><span>Fisketimmar</span><b>${num(st.hours,0)}</b></div></div>
   ${empty?'<div class="row" style="margin-top:18px"><button class="btn" data-act="new" data-c="lakes">Lägg till första sjön</button></div>':''}
-  </div><img class="heroimg" src="hero.jpg" alt="Johan med en spegelkarp i vassen"></div><img class="herologo hr" src="bamse.webp" alt="Bamsefishingbuddy – Sgt at arms" width="180" height="225"></div></section>
+  </div><img class="heroimg" src="hero.jpg" alt="Johan och Bamse vid sjön"></div><img class="herologo hr" src="bamse.webp" alt="Bamsefishingbuddy – Sgt at arms" width="180" height="225"></div></section>
   <div class="wrap">${migrateBanner()}
   <div class="kpis">
   ${k('Fiskepass',st.sessions)}${k('Fångade karpar',st.n)}${k('Största karpen',st.big?kg(st.big.weight_kg):'–',st.big?esc(lakeName(st.big.lakeId)):'')}
