@@ -631,11 +631,16 @@ async function doExport(){
 let pendingImport=null;
 async function onImportFile(f){
   try{const d=JSON.parse(await f.text());if(d.app!=='CarpLog'||!Array.isArray(d.catches))throw new Error('Filen är inte en CarpLog-backup');pendingImport=d;
-   $('#impconf').innerHTML=`<div class="banner" style="margin:12px 0 0">Filen innehåller <b>${(d.lakes||[]).length} sjöar, ${(d.sessions||[]).length} pass och ${d.catches.length} fångster</b> (exporterad ${esc(d.exportedAt||'')}). <div class="row" style="margin-top:8px"><button class="btn" data-act="impgo">Importera</button><button class="btn2" data-act="impno">Avbryt</button></div></div>`}
+   $('#impconf').innerHTML=`<div class="banner" style="margin:12px 0 0">Filen innehåller <b>${(d.lakes||[]).length} sjöar, ${(d.sessions||[]).length} pass och ${d.catches.length} fångster</b> (exporterad ${esc(d.exportedAt||'')}).${(()=>{const n=Object.keys(lakeMatches(d)).length;return n?` ${n} sjöar finns redan med samma namn och slås ihop, så inga dubbletter skapas.`:''})()} <div class="row" style="margin-top:8px"><button class="btn" data-act="impgo">Importera</button><button class="btn2" data-act="impno">Avbryt</button></div></div>`}
   catch(e){bk('Kunde inte läsa filen: '+(e?.message||e))}}
+const normName=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+function lakeMatches(d){const m={};for(const l of (d.lakes||[])){if(S.lakes.some(x=>x.id===l.id))continue;const ex=S.lakes.find(x=>normName(x.name)===normName(l.name));if(ex)m[l.id]=ex.id}return m}
 async function doImport(){const d=pendingImport;pendingImport=null;$('#impconf').innerHTML='';if(!ready()){bk('Lagringen är inte klar än.');return}
   let n=0;const tot=(d.lakes||[]).length+(d.sessions||[]).length+d.catches.length;
+  const lmap=lakeMatches(d);
   try{for(const c of COLS)for(const o of (d[c]||[])){if(!o||!o.id)continue;const r=clean(o);
+    if(c==='lakes'&&lmap[r.id]){const ex=S.lakes.find(x=>x.id===lmap[r.id]);for(const [k,v] of Object.entries(ex))if(v!==null&&v!==''&&v!==undefined)r[k]=v;r.id=ex.id}
+    else if(r.lakeId&&lmap[r.lakeId])r.lakeId=lmap[r.lakeId];
     if(c==='catches'){const ph=[];for(const p of (r.photos||[])){if(String(p).startsWith('data:')){if(assets){try{const b=await (await fetch(p)).blob();ph.push((await assets.upload(b)).id)}catch(e){}}else ph.push(STANDALONE&&IDB.db?await dataToPh(p):p)}else if(/^[0-9a-f]{32}$/.test(p)&&mode==='cloud')ph.push(p)}r.photos=ph}
     const keep={createdAt:r.createdAt};await save(c,r);if(keep.createdAt){}n++;bk('Importerar '+n+' av '+tot+'…')}
    bk(n+' poster importerade.');render()}catch(e){bk('Importen stoppades efter '+n+' poster: '+(e?.message||e))}}
