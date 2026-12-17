@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CarpLog</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f3d3b">
+<meta name="claude:search" content="Personlig karpfiskeapp med dashboard, fiskelogg, fångstregistrering, sjöregister och fotogalleri. Man loggar fiskepass med väderförhållanden, registrerar karpar med vikt, längd och bilder och ser statistik som fångster per timme och rekord per sjö. Mörkt sjövatten och brons i färgerna, som en fiskedagbok i appform.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CarpLog">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1ec,#0b1615);--card:light-dark(#fff,#12211f);--ink:light-dark(#13201e,#e4ebe7);--mute:light-dark(#56655f,#93a39d);--line:light-dark(#d5ddd7,#22332f);--water:light-dark(#0f3d3b,#0a2b29);--water2:light-dark(#165552,#11403c);--gold:#d9a03a;--goldink:light-dark(#8a5806,#e9b75a);--soft:light-dark(#e3e9e4,#182b28);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.big{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0}
+h2{font-size:26px}h3{font-size:19px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--water);color:#eaf2ee;position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+header.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
+.logo{font:700 24px "Barlow Semi Condensed",sans-serif;letter-spacing:.2px;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.logo b{color:var(--gold)}
+nav.tabs{display:flex;gap:2px;flex:1}
+nav.tabs a{color:#cfe0da;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500;white-space:nowrap}
+nav.tabs a.on{background:rgba(255,255,255,.12);color:#fff}
+.store{font-size:13px;color:#b9cdc6;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.store i{width:8px;height:8px;border-radius:50%;background:#999;display:inline-block}
+.store.cloud i{background:#6fd39a}.store.local i{background:var(--gold)}
+@media(max-width:860px){nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--water);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:30;border-top:1px solid rgba(255,255,255,.1)}nav.tabs a{font-size:13px;padding:10px 6px;flex:1;text-align:center}header.top .wrap{justify-content:space-between}}
+@media(min-width:861px){body{padding-bottom:40px}}
+main{padding-block:24px}
+.hero{background:var(--water);color:#eaf2ee;margin-top:-24px;margin-bottom:24px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding-block:28px}
+.hero h1{font-size:clamp(34px,5vw,50px);color:#fff}
+.hero p{color:#c3d6cf;margin:10px 0 0;max-width:52ch}
+.hero .rec{margin-top:18px;display:flex;gap:28px;flex-wrap:wrap}
+.hero .rec div span{display:block;font-size:13px;color:#a9c1b9}
+.hero .rec div b{font:700 34px "Barlow Semi Condensed",sans-serif;color:var(--gold)}
+.hero .heroimg{width:100%;aspect-ratio:2/1;object-fit:cover;object-position:55% 50%;display:block;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media(max-width:700px){.hero .wrap{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head h2{flex:1}
+.btn{background:var(--gold);color:#1d1404;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+.btn2{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:disabled{opacity:.5;cursor:default}
+.del{color:var(--red)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi span{font-size:13px;color:var(--mute);display:block}
+.kpi b{font:700 30px "Barlow Semi Condensed",sans-serif;display:block;margin-top:2px}
+.kpi small{color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:12px;background:var(--soft);color:var(--mute);border-radius:99px;padding:2px 8px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{margin-bottom:12px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:18px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.col i{display:block;width:100%;max-width:34px;background:var(--water2);border-radius:4px 4px 0 0;min-height:2px}
+.col i.hi{background:var(--gold)}
+.col .cv{font-size:12px;color:var(--mute);min-height:16px}
+.col .cl{font-size:12px;color:var(--mute);white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px}
+.hb .bar{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}
+.hb .bar i{display:block;height:100%;background:var(--water2)}
+.hb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;padding:36px 16px;border:2px dashed var(--line);border-radius:14px;color:var(--mute)}
+.empty h3{color:var(--ink);margin-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:16px;text-align:left}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.steps b{display:block;margin-bottom:4px;color:var(--ink)}
+.list{display:grid;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;cursor:pointer;text-align:left;width:100%}
+.item:hover{border-color:var(--water2)}
+.item h3{font-size:18px}
+.item .meta{font-size:14px;color:var(--mute);grid-column:1/-1;display:flex;gap:4px 14px;flex-wrap:wrap}
+.item .r{text-align:right;font-weight:600}
+.pl{border-left:4px solid var(--gold)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters select,.filters input{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+.filters input{flex:1;min-width:160px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);min-height:42px;padding:0 12px;cursor:pointer}
+.seg button.on{background:var(--water);color:#fff}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500;cursor:pointer;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block;background:var(--soft)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gal button{border:0;padding:0;background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;border:1px solid var(--line)}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+.gal span{display:block;padding:8px 10px;font-size:13px;color:var(--mute)}
+.gal span b{color:var(--ink);font-size:15px}
+.latest{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.ov{position:fixed;inset:0;background:rgba(5,15,14,.6);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px))}
+.dlg{background:var(--card);border-radius:16px;width:100%;max-width:720px;padding:20px;margin-block:auto}
+.dlg h2{margin-bottom:14px}
+form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fld.full,.sec,.fm .full{grid-column:1/-1}
+.fld input,.fld select,.fld textarea{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);width:100%}
+.fld textarea{min-height:90px;resize:vertical}
+.sec{font:600 15px "Barlow Semi Condensed",sans-serif;color:var(--goldink);margin-top:8px;border-top:1px solid var(--line);padding-top:12px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)}
+.chk input{width:22px;height:22px}
+.acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.phs{display:flex;gap:8px;flex-wrap:wrap}
+.phs div{position:relative}
+.phs img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}
+.phs button{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;border:0;background:var(--red);color:#fff;cursor:pointer;line-height:1}
+.lb{background:rgba(0,0,0,.9);align-items:center;flex-direction:column;gap:10px}
+.lb img{max-width:100%;max-height:78vh;border-radius:8px}
+.lb p{color:#eee;margin:0;text-align:center}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:15px}
+.banner b{color:var(--goldink)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border-radius:50%;background:var(--gold);color:#1d1404;border:0;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+@media(min-width:861px){.fab{bottom:28px}}
+.qm{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(156px + env(safe-area-inset-bottom,0px));z-index:40;display:grid;gap:8px}
+@media(min-width:861px){.qm{bottom:96px}}
+.qm button{min-height:48px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.plan{display:grid;gap:12px}
+.plan .card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px}
+.plan .no{grid-row:span 2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 20px "Barlow Semi Condensed",sans-serif;background:var(--soft)}
+.plan .done .no{background:var(--gold);color:#1d1404}
+.plan ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:15px}
+.err{color:var(--red);font-size:14px;grid-column:1/-1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:15px}
+@media(min-width:861px){.toast{bottom:30px}}
+@media(max-width:600px){form.fm{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="logo" href="#oversikt">Carp<b>Log</b></a>
+<nav class="tabs" id="nav"></nav>
+<span class="store" id="store"><i></i><span>Startar…</span></span>
+</div></header>
+<main id="main"><div class="wrap"><p class="mute">Laddar CarpLog…</p></div></main>
+<button class="fab" id="fab" aria-label="Lägg till">+</button>
+<div class="qm" id="qm" hidden>
+<button class="btn" data-act="new" data-c="catches">Ny fångst</button>
+<button class="btn2" data-act="new" data-c="sessions">Nytt fiskepass</button>
+<button class="btn2" data-act="new" data-c="lakes">Ny sjö</button>
+</div>
+<div id="modal"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS=['lakes','sessions','catches'];
+const S={lakes:[],sessions:[],catches:[]};
+const HOME={name:'Trollhättan',lat:58.283,lon:12.289};
+let db=null,assets=null,mode='init';const loaded=new Set();
+const LS='carplog.v1.';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LS+k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v));return true}catch(e){return false}};
+const STANDALONE=!(window.claude&&typeof window.claude.use==='function');
+const IDB={db:null,
+ open(){return new Promise((res,rej)=>{try{const r=indexedDB.open('carplog',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+ get(k){return new Promise((res,rej)=>{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+ set(k,v){return new Promise((res,rej)=>{const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}};
+async function loadLocal(){try{await IDB.open()}catch(e){IDB.db=null}
+ for(const c of COLS){let v=null;if(IDB.db)try{v=await IDB.get('local.'+c)}catch(e){}S[c]=v||lsGet('local.'+c)||[]}
+ try{navigator.storage?.persist?.()}catch(e){}}
+async function persistLocal(c){if(IDB.db){try{await IDB.set('local.'+c,S[c]);return true}catch(e){}}return lsSet('local.'+c,S[c])}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const nowLocal=()=>{const d=new Date();return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const fdt=s=>s?String(s).slice(0,10)+' '+String(s).slice(11,16):'';
+const num=(n,dec=1)=>n==null||isNaN(n)?'–':Number(n).toLocaleString('sv-SE',{maximumFractionDigits:dec,minimumFractionDigits:0});
+const kg=n=>n==null?'–':num(n,2)+' kg';
+const cdate=c=>{const t=String(c.time||'');return !t?'Datum okänt':c.dateApprox?'ca '+MONTHS[+t.slice(5,7)-1]+' '+t.slice(0,4):c.timeUnknown?t.slice(0,10):fdt(t)};
+const MONTHS=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+
+/* ---------- sol & måne (lokalt beräknat) ---------- */
+const rad=Math.PI/180,DAY=864e5,J1970=2440588,J2000=2451545,OBL=rad*23.4397;
+function sunTimes(date,lat,lng){const lw=rad*-lng,phi=rad*lat,d=date.valueOf()/DAY-0.5+J1970-J2000,n=Math.round(d-0.0009-lw/(2*Math.PI)),ds=0.0009+lw/(2*Math.PI)+n,M=rad*(357.5291+0.98560028*ds),L=M+rad*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M))+rad*102.9372+Math.PI,dec=Math.asin(Math.sin(OBL)*Math.sin(L)),Jn=J2000+ds+0.0053*Math.sin(M)-0.0069*Math.sin(2*L),c=(Math.sin(-0.833*rad)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec));if(c<-1||c>1)return null;const w=Math.acos(c),a=0.0009+(w+lw)/(2*Math.PI)+n,Js=J2000+a+0.0053*Math.sin(M)-0.0069*Math.sin(2*L),Jr=Jn-(Js-Jn),f=j=>new Date((j+0.5-J1970)*DAY);return{rise:f(Jr),set:f(Js)}}
+function moon(date){let a=((date-Date.UTC(2000,0,6,18,14))/DAY/29.530588853)%1;if(a<0)a+=1;const ill=Math.round((1-Math.cos(2*Math.PI*a))/2*100);const n=a<.034||a>.966?'Nymåne':a<.216?'Tilltagande skära':a<.284?'Första kvarteret':a<.466?'Tilltagande måne':a<.534?'Fullmåne':a<.716?'Avtagande måne':a<.784?'Sista kvarteret':'Avtagande skära';return{name:n,ill,age:a*29.53}}
+
+/* ---------- lagring ---------- */
+function setStore(){const el=$('#store');el.className='store '+(mode==='cloud'?'cloud':mode==='local'?'local':'');el.lastElementChild.textContent=mode==='cloud'?'Sparas i molnet':mode==='local'?(STANDALONE?'Sparas på enheten':'Sparas lokalt'):'Ansluter…';el.title=mode==='cloud'?'Data sparas permanent i ditt CarpLog-konto och syns på alla dina enheter.':mode==='local'?'Data sparas på den här enheten. Exportera backup regelbundet under Mer.':''}
+const ready=()=>mode==='local'||(mode==='cloud'&&loaded.size===COLS.length);
+const clean=o=>JSON.parse(JSON.stringify(o));
+async function save(c,obj){
+  if(!ready())throw new Error('Lagringen är inte klar än. Vänta några sekunder.');
+  const o=clean(obj);o.id=o.id||uid();if(!o.createdAt)o.createdAt=nowLocal();o.updatedAt=nowLocal();
+  const i=S[c].findIndex(x=>x.id===o.id);if(i>=0)S[c][i]=o;else S[c].push(o);
+  if(mode==='cloud'){const {id,...data}=o;await db.doc(c+'/'+id).set(data);lsSet('cache.'+c,S[c])}
+  else if(!(await persistLocal(c)))throw new Error('Enhetens lagring är full. Exportera en backup och ta bort gamla bilder.');
+  return o}
+async function remove(c,id){
+  S[c]=S[c].filter(x=>x.id!==id);
+  if(mode==='cloud'){await db.doc(c+'/'+id).delete();lsSet('cache.'+c,S[c])}else await persistLocal(c)}
+function localCount(){return COLS.reduce((a,c)=>a+((lsGet('local.'+c)||[]).length),0)}
+async function migrateLocal(){
+  for(const c of COLS){for(const o of (lsGet('local.'+c)||[])){if(!S[c].some(x=>x.id===o.id)){const {id,...d}=o;await db.doc(c+'/'+id).set(d)}}lsSet('local.'+c,[])}
+  toast('Lokala poster flyttade till molnet');render()}
+async function connect(){
+  const cl=window.claude;
+  if(!cl||typeof cl.use!=='function'){await loadLocal();mode='local';setStore();render();return}
+  for(const c of COLS)S[c]=lsGet('cache.'+c)||[];
+  setStore();render();
+  const t=setTimeout(()=>{if(mode==='init'){mode='local';for(const c of COLS)S[c]=lsGet('local.'+c)||[];setStore();render()}},20000);
+  let d=null;try{d=await cl.use('db')}catch(e){}
+  if(!d){clearTimeout(t);if(mode==='init'){mode='local';for(const c of COLS)S[c]=lsGet('local.'+c)||[];setStore();render()}return}
+  clearTimeout(t);db=d;mode='cloud';setStore();
+  for(const c of COLS){db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(x=>({...x.data(),id:x.id}));lsSet('cache.'+c,S[c]);loaded.add(c);if(!$('#modal').firstChild)render()},err=>{toast('Kunde inte läsa '+c+': '+(err?.message||err))})}
+  cl.use('assets').then(a=>{assets=a}).catch(()=>{});
+}
+
+/* ---------- härledda värden ---------- */
+const lake=id=>S.lakes.find(l=>l.id===id);
+const lakeName=id=>lake(id)?.name||'Okänd plats';
+const isPlanned=s=>s.status==='Planerat';
+const doneSessions=()=>S.sessions.filter(s=>!isPlanned(s));
+const hours=s=>{const a=new Date(s.start),b=new Date(s.end);const h=(b-a)/36e5;return isFinite(h)&&h>0?h:0};
+const catchesOf=sid=>S.catches.filter(c=>c.sessionId===sid);
+const photoSrc=p=>!p?'':p.startsWith('data:')?p:'/_blob/'+encodeURIComponent(p);
+const sortDesc=(a,k)=>[...a].sort((x,y)=>String(y[k]||'').localeCompare(String(x[k]||'')));
+function stats(list=S.catches,sess=doneSessions()){
+  const w=list.map(c=>+c.weight_kg).filter(x=>x>0);const h=sess.reduce((a,s)=>a+hours(s),0);
+  const big=list.reduce((b,c)=>(+c.weight_kg||0)>(+b?.weight_kg||0)?c:b,null);
+  return{n:list.length,sessions:sess.length,big,total:w.reduce((a,b)=>a+b,0),avg:w.length?w.reduce((a,b)=>a+b,0)/w.length:null,hours:h,cph:h?list.length/h:null}}
+
+/* ---------- diagram ---------- */
+function cols(data,hiIdx){const m=Math.max(1,...data.map(d=>d.v));return `<div class="cols">${data.map((d,i)=>`<div class="col" title="${esc(d.l)}: ${d.v}"><span class="cv">${d.v||''}</span><i class="${i===hiIdx?'hi':''}" style="height:${d.v/m*100}%"></i><span class="cl">${esc(d.l)}</span></div>`).join('')}</div>`}
+function hbars(data,fmt=v=>v){const m=Math.max(1,...data.map(d=>d.v));return data.length?`<div class="hb">${data.map(d=>`<span class="nm">${esc(d.l)}</span><span class="bar"><i style="width:${d.v/m*100}%"></i></span><b>${esc(fmt(d.v))}</b>`).join('')}</div>`:'<p class="mute small">Inga data än.</p>'}
+
+/* ---------- hero-bild ---------- */
+const scene=`<svg viewBox="0 0 600 300" role="img" aria-label="Gryning vid en sjö med två karpspön i ett spöstöd">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4d4a"/><stop offset=".75" stop-color="#e9b867"/></linearGradient>
+<linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7a85c"/><stop offset=".25" stop-color="#2f6662"/><stop offset="1" stop-color="#0c3533"/></linearGradient></defs>
+<rect width="600" height="180" fill="url(#sky)"/><circle cx="420" cy="170" r="30" fill="#f6d890"/>
+<path d="M0 160 Q60 132 120 150 T250 140 T380 152 T520 136 T600 150 V182 H0Z" fill="#2c4a3a" opacity=".55"/>
+<path d="M0 170 Q80 150 170 168 T340 160 T480 170 T600 160 V184 H0Z" fill="#1d3a2e"/>
+<rect y="182" width="600" height="118" fill="url(#wat)"/>
+<path d="M330 196 H510 M370 210 H470 M300 226 H420" stroke="#f3d08a" stroke-width="2" opacity=".5"/>
+<path d="M0 300 C30 250 50 230 60 200 M20 300 C40 250 70 220 78 190 M48 300 C60 260 90 240 100 214 M560 300 C570 250 585 230 590 205" stroke="#14302a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="60" cy="198" rx="5" ry="14" fill="#3a2a18"/><ellipse cx="78" cy="188" rx="5" ry="14" fill="#3a2a18"/>
+<g stroke="#101d1b" stroke-linecap="round"><path d="M150 300 L520 196" stroke-width="5"/><path d="M230 300 L560 214" stroke-width="5"/><path d="M180 290 L190 262 M260 292 L268 266" stroke-width="7"/></g>
+<rect x="176" y="254" width="104" height="9" rx="4" fill="#101d1b"/><circle cx="200" cy="246" r="7" fill="#d9a03a"/><circle cx="262" cy="248" r="7" fill="#d9a03a"/>
+<path d="M520 196 Q540 240 548 300 M560 214 Q575 250 580 300" stroke="#e8e2d0" stroke-width="1" fill="none" opacity=".7"/>
+</svg>`;
+
+/* ---------- vyer ---------- */
+const ROUTES=[['oversikt','Översikt'],['logg','Fiskelogg'],['fangster','Fångster'],['sjoar','Sjöar'],['foton','Foton'],['plan','Mer']];
+let route='oversikt';
+const F={year:'',lake:'',status:'alla',q:'',sort:'time',dir:-1};
+
+function vOversikt(){
+  const st=stats(),now=new Date(),planned=S.sessions.filter(s=>isPlanned(s)&&new Date(s.end||s.start)>=now).sort((a,b)=>String(a.start).localeCompare(b.start));
+  const sun=sunTimes(new Date(now.getFullYear(),now.getMonth(),now.getDate(),12),HOME.lat,HOME.lon),mo=moon(now);
+  const months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push({l:MONTHS[d.getMonth()],v:S.catches.filter(c=>String(c.time).startsWith(k)).length})}
+  const hrs=Array.from({length:24},(_,h)=>({l:h%3===0?pad(h):'',v:S.catches.filter(c=>!c.timeUnknown&&String(c.time||'').length>=13&&+String(c.time).slice(11,13)===h).length}));
+  const classes=[['< 5 kg',0,5],['5–10 kg',5,10],['10–15 kg',10,15],['15–20 kg',15,20],['20+ kg',20,999]].map(([l,a,b])=>({l,v:S.catches.filter(c=>+c.weight_kg>=a&&+c.weight_kg<b).length}));
+  const byLake=S.lakes.map(l=>({l:l.name,v:S.catches.filter(c=>c.lakeId===l.id).length})).filter(x=>x.v).sort((a,b)=>b.v-a.v).slice(0,8);
+  const latest=sortDesc(S.catches,'time').slice(0,8);
+  const empty=!S.lakes.length&&!S.sessions.length&&!S.catches.length;
+  const k=(l,v,s='',t='')=>`<div class="kpi"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}${t?`<span class="tag">${t}</span>`:''}</div>`;
+  return `<section class="hero"><div class="wrap"><div>
+  <h1>${empty?'Välkommen till din karpdagbok':st.big?`Rekordet står på ${kg(st.big.weight_kg)}`:'Din karpdagbok'}</h1>
+  <p>${empty?'Börja med att lägga till ditt favoritvatten, logga ett fiskepass och registrera fångsterna. Allt sparas permanent.':st.big?`${esc(st.big.name||st.big.species||'Karp')} från ${esc(lakeName(st.big.lakeId))}, ${esc(cdate(st.big))}.`:'Inga fångster registrerade än.'}</p>
+  <div class="rec"><div><span>Karpar totalt</span><b>${st.n}</b></div><div><span>Fiskepass</span><b>${st.sessions}</b></div><div><span>Fisketimmar</span><b>${num(st.hours,0)}</b></div></div>
+  ${empty?'<div class="row" style="margin-top:18px"><button class="btn" data-act="new" data-c="lakes">Lägg till första sjön</button></div>':''}
+  </div><img class="heroimg" src="hero.jpg" alt="Johan med en spegelkarp i vassen"></div></section>
+  <div class="wrap">${migrateBanner()}
+  <div class="kpis">
+  ${k('Fiskepass',st.sessions)}${k('Fångade karpar',st.n)}${k('Största karpen',st.big?kg(st.big.weight_kg):'–',st.big?esc(lakeName(st.big.lakeId)):'')}
+  ${k('Total fångstvikt',st.total?num(st.total,1)+' kg':'–')}${k('Snittvikt',st.avg?kg(st.avg):'–')}${k('Fisketimmar',num(st.hours,1))}
+  ${k('Fångster per timme',st.cph?num(st.cph,3):'–')}${k('Planerade pass',planned.length)}${k('Pågående mäskkampanjer','–','','Kommer i steg 2–3')}
+  </div>
+  <div class="grid2">
+  <div class="card"><h3>Fångster per månad</h3>${cols(months,11)}</div>
+  <div class="card"><h3>${esc(HOME.name)} idag</h3>
+   <div class="hb" style="grid-template-columns:auto 1fr;font-size:16px;gap:8px 16px">
+   <span class="mute">Soluppgång</span><b>${sun?hm(sun.rise):'–'}</b><span class="mute">Solnedgång</span><b>${sun?hm(sun.set):'–'}</b>
+   <span class="mute">Månfas</span><b>${mo.name}, ${mo.ill} %</b></div>
+   <p class="small mute" style="margin-top:12px">Väderprognosen (lufttryck, vind, temperatur) kopplas in i steg 4. Sol och måne räknas ut direkt i appen.</p></div>
+  </div>
+  <div class="grid2">
+  <div class="card"><h3>Hugg per klockslag</h3>${cols(hrs)}</div>
+  <div class="card"><h3>Viktklasser</h3>${hbars(classes)}<h3 style="margin-top:18px">Fångster per vatten</h3>${hbars(byLake)}</div>
+  </div>
+  <div class="head"><h2>Senaste fångsterna</h2><a class="btn2" href="#fangster">Alla fångster</a></div>
+  ${latest.length?`<div class="latest">${latest.map(card).join('')}</div>`:`<div class="empty"><h3>Inga fångster än</h3><p>Registrera din första karp med vikt, längd och bild.</p><button class="btn" data-act="new" data-c="catches">Registrera fångst</button></div>`}
+  <div class="head" style="margin-top:28px"><h2>Planerade fiskepass</h2><button class="btn2" data-act="new" data-c="sessions" data-plan="1">Planera pass</button></div>
+  ${planned.length?`<div class="list">${planned.slice(0,5).map(sessItem).join('')}</div>`:'<p class="mute">Inga planerade pass. Planera nästa tur med knappen ovan.</p>'}
+  </div>`}
+function card(c){const p=(c.photos||[])[0];return `<div class="gal"><button data-act="edit" data-c="catches" data-id="${esc(c.id)}">${p?`<img src="${esc(photoSrc(p))}" alt="" loading="lazy">`:`<img alt="" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 40 30\'><rect width=\'40\' height=\'30\' fill=\'#165552\'/><path d=\'M8 15 Q18 6 28 15 Q18 24 8 15Z M28 15 L34 10 L34 20Z\' fill=\'#d9a03a\'/></svg>')}">`}<span><b>${kg(c.weight_kg)}</b><br>${esc(c.name||c.species||'Karp')} · ${esc(lakeName(c.lakeId))}<br>${esc(cdate(c))}</span></button></div>`}
+function sessItem(s){const cs=catchesOf(s.id),w=cs.reduce((a,c)=>a+(+c.weight_kg||0),0),m=s.start?moon(new Date(s.start)):null,wx=s.w||{};
+ return `<button class="item ${isPlanned(s)?'pl':''}" data-act="edit" data-c="sessions" data-id="${esc(s.id)}"><h3>${esc(lakeName(s.lakeId))}${s.swim?' · '+esc(s.swim):''}</h3><span class="r">${isPlanned(s)?'Planerat':cs.length+' st'+(w?' · '+num(w,1)+' kg':'')}</span>
+ <span class="meta"><span>${esc(fdt(s.start))} → ${esc(fdt(s.end))}</span><span>${num(hours(s),1)} h</span>${wx.air!=null?`<span>${num(wx.air)} °C</span>`:''}${wx.pressure!=null?`<span>${num(wx.pressure,0)} hPa ${esc(wx.trend||'')}</span>`:''}${wx.wind!=null?`<span>${num(wx.wind)} m/s ${esc(wx.windDir||'')}</span>`:''}${wx.cloud?`<span>${esc(wx.cloud)}</span>`:''}${m?`<span>${m.name}</span>`:''}</span></button>`}
+function years(){return [...new Set([...S.sessions.map(s=>String(s.start||'').slice(0,4)),...S.catches.map(c=>String(c.time||'').slice(0,4))].filter(Boolean))].sort().reverse()}
+function filt(){return `<select id="fy" aria-label="År"><option value="">Alla år</option>${years().map(y=>`<option${F.year===y?' selected':''}>${y}</option>`).join('')}</select><select id="fl" aria-label="Vatten"><option value="">Alla vatten</option>${S.lakes.map(l=>`<option value="${esc(l.id)}"${F.lake===l.id?' selected':''}>${esc(l.name)}</option>`).join('')}</select>`}
+function vLogg(){
+  let l=S.sessions.filter(s=>(!F.year||String(s.start).startsWith(F.year))&&(!F.lake||s.lakeId===F.lake)&&(F.status==='alla'||(F.status==='plan')===isPlanned(s)));
+  l=sortDesc(l,'start');const st=stats(S.catches.filter(c=>l.some(s=>s.id===c.sessionId)),l.filter(s=>!isPlanned(s)));
+  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Fiskelogg</h2><button class="btn" data-act="new" data-c="sessions">Nytt fiskepass</button></div>
+  <div class="filters">${filt()}<span class="seg">${[['alla','Alla'],['done','Genomförda'],['plan','Planerade']].map(([v,t])=>`<button data-act="status" data-v="${v}" class="${F.status===v?'on':''}">${t}</button>`).join('')}</span></div>
+  <p class="mute small">${l.length} pass · ${num(st.hours,1)} timmar · ${st.n} karpar · ${st.cph?num(st.cph,3)+' fångster/timme':'–'}</p>
+  ${l.length?`<div class="list">${l.map(sessItem).join('')}</div>`:`<div class="empty"><h3>Inga fiskepass här</h3><p>Logga gamla pass i efterhand eller planera kommande.</p><button class="btn" data-act="new" data-c="sessions">Logga fiskepass</button></div>`}</div>`}
+function vFangster(){
+  let l=S.catches.filter(c=>(!F.year||String(c.time).startsWith(F.year))&&(!F.lake||c.lakeId===F.lake)&&(!F.q||[c.name,c.species,c.bait,c.rig,c.notes,lakeName(c.lakeId)].join(' ').toLowerCase().includes(F.q.toLowerCase())));
+  const key={time:c=>c.time||'',weight:c=>+c.weight_kg||0,length:c=>+c.length_cm||0,lake:c=>lakeName(c.lakeId)}[F.sort];
+  l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*F.dir});
+  const recs=S.lakes.map(lk=>{const cs=S.catches.filter(c=>c.lakeId===lk.id);return cs.length?{l:lk.name,c:cs.reduce((b,c)=>(+c.weight_kg||0)>(+b.weight_kg||0)?c:b)}:null}).filter(Boolean).sort((a,b)=>b.c.weight_kg-a.c.weight_kg);
+  const th=(k,t,n)=>`<th data-act="sort" data-v="${k}" class="${n?'n':''}">${t}${F.sort===k?(F.dir<0?' ↓':' ↑'):''}</th>`;
+  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Fångster</h2><button class="btn" data-act="new" data-c="catches">Ny fångst</button></div>
+  ${recs.length?`<div class="card" style="margin-bottom:16px"><h3>Rekord per vatten</h3>${hbars(recs.map(r=>({l:r.l,v:+r.c.weight_kg})),v=>num(v,2)+' kg')}</div>`:''}
+  <div class="filters">${filt()}<input id="fq" type="search" placeholder="Sök namn, bete, rigg…" value="${esc(F.q)}" aria-label="Sök"></div>
+  ${l.length?`<div class="tw"><table class="stack"><thead><tr><th>Bild</th>${th('time','Tid')}${th('lake','Vatten')}<th>Art / namn</th>${th('weight','Vikt',1)}${th('length','Längd',1)}<th>Bete</th></tr></thead><tbody>
+  ${l.map(c=>`<tr data-act="edit" data-c="catches" data-id="${esc(c.id)}"><td>${(c.photos||[])[0]?`<img class="thumb" src="${esc(photoSrc(c.photos[0]))}" alt="" loading="lazy">`:''}</td><td>${esc(cdate(c))}</td><td>${esc(lakeName(c.lakeId))}</td><td>${esc([c.species,c.name].filter(Boolean).join(' · '))}</td><td class="n"><b>${kg(c.weight_kg)}</b></td><td class="n">${c.length_cm?num(c.length_cm,0)+' cm':''}</td><td>${esc(c.bait||'')}</td></tr>`).join('')}
+  </tbody></table></div>`:`<div class="empty"><h3>Inga fångster${F.q||F.year||F.lake?' som matchar':''}</h3><button class="btn" data-act="new" data-c="catches">Registrera fångst</button></div>`}</div>`}
+function vSjoar(){
+  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Sjöar och vatten</h2><button class="btn" data-act="new" data-c="lakes">Ny sjö</button></div>
+  ${S.lakes.length?`<div class="grid2">${[...S.lakes].sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(l=>{const ss=doneSessions().filter(s=>s.lakeId===l.id),cs=S.catches.filter(c=>c.lakeId===l.id),st=stats(cs,ss);
+  return `<div class="card"><div class="row"><h3 class="sp" style="margin:0">${esc(l.name)}</h3><button class="btn2" data-act="edit" data-c="lakes" data-id="${esc(l.id)}">Redigera</button></div>
+  <p class="mute small" style="margin:4px 0 12px">${esc([l.type,l.municipality,l.area_ha?num(l.area_ha,0)+' ha':'',l.maxDepth_m?'max '+num(l.maxDepth_m)+' m':''].filter(Boolean).join(' · '))}</p>
+  <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0"><div class="kpi"><span>Pass / timmar</span><b>${st.sessions} / ${num(st.hours,0)}</b></div><div class="kpi"><span>Karpar</span><b>${st.n}</b></div><div class="kpi"><span>Största</span><b>${st.big?kg(st.big.weight_kg):'–'}</b></div><div class="kpi"><span>Fångst/timme</span><b>${st.cph?num(st.cph,3):'–'}</b></div></div>
+  ${l.permit||l.permitCost?`<p class="small" style="margin:12px 0 0">Fiskekort: ${esc(l.permit||'')}${l.permitCost?' · '+num(l.permitCost,0)+' SEK':''}</p>`:''}
+  ${l.notes?`<p class="small mute" style="margin:6px 0 0">${esc(l.notes)}</p>`:''}</div>`}).join('')}</div>`:`<div class="empty"><h3>Inga vatten registrerade</h3><p>Lägg till dina fiskevatten, till exempel runt ${esc(HOME.name)}. Fångster och pass kopplas till dem.</p><button class="btn" data-act="new" data-c="lakes">Lägg till sjö</button></div>`}</div>`}
+function vFoton(){
+  const ph=[];for(const c of sortDesc(S.catches,'time'))for(const p of (c.photos||[]))ph.push({p,c});
+  return `<div class="wrap"><div class="head"><h2>Foton</h2><span class="mute">${ph.length} bilder</span></div>
+  ${ph.length?`<div class="gal">${ph.map(({p,c},i)=>`<button data-act="lb" data-i="${i}"><img src="${esc(photoSrc(p))}" alt="" loading="lazy"><span><b>${kg(c.weight_kg)}</b> · ${esc(c.name||lakeName(c.lakeId))}<br>${esc(cdate(c))}</span></button>`).join('')}</div>`:`<div class="empty"><h3>Inga bilder än</h3><p>Bilder läggs till på fångsterna. De förminskas automatiskt innan de sparas.</p><button class="btn" data-act="new" data-c="catches">Registrera fångst med bild</button></div>`}</div>`}
+function vPlan(){
+  const P=[[1,'Grund: dashboard, fiskelogg, fångster, sjöar, foton',1,['Klart och i bruk. Molnlagring av poster och bilder ingår redan.']],
+  [2,'Mäskbibliotek, recept, mäsklogg och årstidsstrategier',0,['Byggs i nästa leverans, i samma datamodell.']],
+  [3,'Kampanjplanerare, kostnadskalkylator, inköpslista och kalender',0,['Valuta SEK. Kostnader för fiskekort finns redan på sjöarna.']],
+  [4,'Väder, statistik och analys',0,['Publicerade sidor får inte hämta data direkt från väder-API:er som SMHI eller Open-Meteo (blockeras av säkerhetsskäl).','Lösning: prognosen hämtas via Claude med webbsökning inne i appen (du godkänner en gång), plus manuell väderloggning per pass som redan finns.']],
+  [5,'Carp ID, Carp Forecast och AI-funktioner',0,['Körs via Claude inifrån appen. Kräver ingen API-nyckel, men du godkänner åtkomst första gången och det räknas mot din Claude-användning.']],
+  [6,'Lagring, offline, säkerhetskopiering, iPhone',1,['claude.ai-versionen: permanent molnlagring, synkas mellan enheter.','GitHub-versionen: sparas på enheten (IndexedDB), fungerar offline och kan installeras som app.','Säkerhetskopia: export och import av JSON med bilder, klar.','iPhone: Safari → Dela → Lägg till på hemskärmen.']]];
+  return `<div class="wrap"><div class="head"><h2>Backup</h2></div>
+  <div class="card" style="margin-bottom:24px"><p style="margin:0 0 12px">Exportera allt (sjöar, pass, fångster och bilder) till en JSON-fil. Samma fil kan importeras i CarpLog på claude.ai eller i din egen version på GitHub. Poster med samma id skrivs över, inget annat tas bort.</p>
+  <div class="row"><button class="btn" data-act="export" id="expbtn">Exportera backup</button><label class="btn2">Importera backup<input type="file" id="impin" accept="application/json,.json" hidden></label></div>
+  <p class="small mute" id="bkst" style="margin:10px 0 0">${S.lakes.length} sjöar · ${S.sessions.length} pass · ${S.catches.length} fångster</p><div id="impconf"></div></div>
+  <div class="head"><h2>Färdplan</h2></div><div class="plan">${P.map(([n,t,d,u])=>`<div class="card ${d?'done':''}"><span class="no">${n}</span><h3 style="margin:0">${t}</h3><ul>${u.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+  <p class="mute small" style="margin-top:16px">Lagring just nu: ${mode==='cloud'?'molnet (permanent, alla dina enheter)':mode==='local'?'endast denna webbläsare':'ansluter'}.</p></div>`}
+function migrateBanner(){const n=mode==='cloud'?localCount():0;return n?`<div class="banner"><b>${n} poster</b> finns bara sparade lokalt i den här webbläsaren. <button class="btn2" data-act="migrate">Flytta till molnet</button></div>`:mode==='local'&&!STANDALONE?`<div class="banner">Molnlagring är inte tillgänglig i den här vyn. Det du sparar finns bara i den här webbläsaren.</div>`:''}
+
+function render(){
+  const h=(location.hash||'#oversikt').slice(1);route=ROUTES.some(r=>r[0]===h)?h:'oversikt';
+  $('#nav').innerHTML=ROUTES.map(([k,t])=>`<a href="#${k}" class="${k===route?'on':''}">${t}</a>`).join('');
+  $('#main').innerHTML={oversikt:vOversikt,logg:vLogg,fangster:vFangster,sjoar:vSjoar,foton:vFoton,plan:vPlan}[route]();
+}
+
+/* ---------- formulär ---------- */
+const SPECIES=['Spegelkarp','Fjällkarp','Läderkarp','Linjekarp','Koikarp','Gräskarp','Annan'];
+const lakeOpts=()=>[['','Välj vatten…'],...[...S.lakes].sort((a,b)=>a.name.localeCompare(b.name,'sv')).map(l=>[l.id,l.name])];
+const sessOpts=()=>[['','Inget pass'],...sortDesc(S.sessions,'start').slice(0,60).map(s=>[s.id,fdt(s.start).slice(0,10)+' · '+lakeName(s.lakeId)])];
+const FORMS={
+ lakes:{t:'sjö',f:[{k:'name',l:'Namn',req:1},{k:'type',l:'Typ',t:'sel',o:['Sjö','Älv/å','Damm','Kanal','Grustag','Annat']},{k:'municipality',l:'Kommun/område'},{k:'area_ha',l:'Areal (ha)',t:'num'},{k:'maxDepth_m',l:'Maxdjup (m)',t:'num'},{k:'lat',l:'Latitud',t:'num',ph:'t.ex. 58.28'},{k:'lon',l:'Longitud',t:'num',ph:'t.ex. 12.29'},{k:'permit',l:'Fiskekort / förening'},{k:'permitCost',l:'Kortkostnad (SEK)',t:'num'},{k:'notes',l:'Anteckningar (djup, platser, regler)',t:'area'}]},
+ sessions:{t:'fiskepass',f:[{k:'status',l:'Status',t:'sel',o:['Genomfört','Planerat']},{k:'lakeId',l:'Vatten',t:'sel',o:lakeOpts,req:1},{k:'swim',l:'Plats / swim'},{k:'rods',l:'Antal spön',t:'num'},{k:'start',l:'Start',t:'dt',req:1},{k:'end',l:'Slut',t:'dt',req:1},
+  {sec:'Väder och förhållanden'},{k:'w.air',l:'Lufttemp (°C)',t:'num'},{k:'w.water',l:'Vattentemp (°C)',t:'num'},{k:'w.pressure',l:'Lufttryck (hPa)',t:'num'},{k:'w.trend',l:'Trycktrend',t:'sel',o:['','Stigande','Stabilt','Fallande']},{k:'w.wind',l:'Vind (m/s)',t:'num'},{k:'w.windDir',l:'Vindriktning',t:'sel',o:['','N','NO','O','SO','S','SV','V','NV']},{k:'w.cloud',l:'Himmel',t:'sel',o:['','Klart','Halvklart','Mulet','Regn','Dimma','Snö']},{k:'w.rain',l:'Nederbörd (mm)',t:'num'},
+  {sec:'Övrigt'},{k:'bait',l:'Bete och mäsk',t:'area'},{k:'notes',l:'Anteckningar',t:'area'}]},
+ catches:{t:'fångst',f:[{k:'sessionId',l:'Fiskepass',t:'sel',o:sessOpts},{k:'lakeId',l:'Vatten',t:'sel',o:lakeOpts,req:1},{k:'time',l:'Tid',t:'dt',req:1},{k:'species',l:'Art',t:'sel',o:SPECIES},{k:'weight_kg',l:'Vikt (kg)',t:'num',req:1,ph:'t.ex. 12,4'},{k:'length_cm',l:'Längd (cm)',t:'num'},{k:'name',l:'Fiskens namn'},{k:'bait',l:'Bete'},{k:'rig',l:'Rigg'},{k:'distance_m',l:'Avstånd (m)',t:'num'},{k:'depth_m',l:'Djup (m)',t:'num'},{k:'released',l:'Återutsatt',t:'chk'},{k:'_photos',t:'photos'},{k:'notes',l:'Anteckningar',t:'area'}]}};
+const getP=(o,k)=>k.split('.').reduce((a,x)=>a?.[x],o);
+const setP=(o,k,v)=>{const p=k.split('.');let a=o;for(let i=0;i<p.length-1;i++)a=a[p[i]]=a[p[i]]||{};a[p.at(-1)]=v};
+let cur=null,photos=[],busy=0,delArm=0;
+function fieldHtml(f,rec){
+  if(f.sec)return `<div class="sec">${f.sec}</div>`;
+  const id='f_'+f.k.replace('.','_'),v=getP(rec,f.k),lab=f.l+(f.req?' *':'');
+  if(f.t==='photos')return `<div class="fld full"><span>Bilder</span><div class="phs" id="phs"></div><label class="btn2" style="justify-self:start">Lägg till bild<input type="file" id="phin" accept="image/*" multiple hidden></label><span id="phst" class="small"></span></div>`;
+  if(f.t==='chk')return `<label class="chk"><input type="checkbox" id="${id}" name="${f.k}"${v?' checked':''}> ${lab}</label>`;
+  let inp;
+  if(f.t==='sel'){const o=typeof f.o==='function'?f.o():f.o;inp=`<select id="${id}" name="${f.k}"${f.req?' required':''}>${o.map(x=>{const [val,t]=Array.isArray(x)?x:[x,x||'–'];return `<option value="${esc(val)}"${String(v??'')===String(val)?' selected':''}>${esc(t)}</option>`}).join('')}</select>`}
+  else if(f.t==='area')inp=`<textarea id="${id}" name="${f.k}">${esc(v)}</textarea>`;
+  else inp=`<input id="${id}" name="${f.k}" type="${f.t==='dt'?'datetime-local':'text'}"${f.t==='num'?' inputmode="decimal"':''} value="${esc(f.t==='num'&&v!=null?String(v).replace('.',','):v)}"${f.req?' required':''}${f.ph?` placeholder="${esc(f.ph)}"`:''}>`;
+  return `<label class="fld${f.t==='area'?' full':''}"><span>${lab}</span>${inp}</label>`}
+function openForm(c,id,extra={}){
+  if(c==='catches'&&!S.lakes.length){toast('Lägg till ett vatten först');c='lakes'}
+  if(c==='sessions'&&!S.lakes.length){toast('Lägg till ett vatten först');c='lakes'}
+  const rec=id?clean(S[c].find(x=>x.id===id)||{}):{...defaults(c),...extra};
+  cur={c,id,rec};photos=[...(rec.photos||[])];delArm=0;$('#qm').hidden=true;
+  const sub=c==='sessions'&&id?catchesOf(id):[];
+  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><h2 id="dlgt">${id?'Redigera':'Ny'} ${FORMS[c].t}</h2>
+  <form class="fm" id="fm" novalidate>${FORMS[c].f.map(f=>fieldHtml(f,rec)).join('')}
+  ${c==='sessions'?`<p class="small mute full" id="moonl"></p>`:''}
+  ${sub.length?`<div class="full"><div class="sec">Fångster under passet (${sub.length})</div><div class="list" style="margin-top:8px">${sortDesc(sub,'time').map(x=>`<button type="button" class="item" data-act="edit" data-c="catches" data-id="${esc(x.id)}"><h3>${kg(x.weight_kg)}</h3><span class="r">${esc(fdt(x.time).slice(11))}</span><span class="meta">${esc([x.species,x.name,x.bait].filter(Boolean).join(' · '))}</span></button>`).join('')}</div></div>`:''}
+  <p class="err" id="ferr"></p>
+  <div class="acts"><button class="btn" type="submit" id="fsave">Spara</button><button class="btn2" type="button" data-act="close">Avbryt</button>
+  ${c==='sessions'&&id?`<button class="btn2" type="button" data-act="addcatch">+ Fångst i passet</button>`:''}<span class="sp"></span>${id?`<button class="btn2 del" type="button" data-act="del">Ta bort</button>`:''}</div></form></div></div>`;
+  drawPhotos();updMoon();
+  const fm=$('#fm');fm.addEventListener('submit',onSubmit);
+  fm.addEventListener('change',e=>{const n=e.target.name;
+    if(c==='catches'&&n==='sessionId'&&e.target.value){const s=S.sessions.find(x=>x.id===e.target.value);if(s){fm.elements.lakeId.value=s.lakeId||'';if(!fm.elements.time.value)fm.elements.time.value=s.start||''}}
+    if(c==='sessions'&&n==='start'){updMoon();if(!fm.elements.end.value&&e.target.value){const d=new Date(e.target.value);d.setHours(d.getHours()+24);fm.elements.end.value=ymd(d)+'T'+hm(d)}}
+    if(c==='sessions'&&n==='status')updMoon()});
+  const pi=$('#phin');if(pi)pi.addEventListener('change',onPhotos);
+  setTimeout(()=>fm.querySelector('input,select')?.focus({preventScroll:true}),30)}
+function defaults(c){const n=nowLocal();if(c==='catches'){const last=sortDesc(doneSessions(),'start')[0];const act=last&&new Date(last.start)<=new Date()&&new Date(last.end)>=new Date()?last:null;return{species:'Spegelkarp',released:true,time:n,sessionId:act?.id||'',lakeId:act?.lakeId||(S.lakes.length===1?S.lakes[0].id:'')}}
+ if(c==='sessions')return{status:'Genomfört',lakeId:S.lakes.length===1?S.lakes[0].id:'',w:{}};if(c==='lakes')return{type:'Sjö'};return{}}
+function updMoon(){const el=$('#moonl');if(!el)return;const v=$('#fm').elements.start.value;if(!v){el.textContent='';return}const m=moon(new Date(v)),lk=lake($('#fm').elements.lakeId.value),s=sunTimes(new Date(v.slice(0,10)+'T12:00'),lk?.lat??HOME.lat,lk?.lon??HOME.lon);el.textContent=`Månfas vid start: ${m.name} (${m.ill} % belyst)`+(s?` · Sol ${hm(s.rise)}–${hm(s.set)}`:'')}
+function drawPhotos(){const el=$('#phs');if(!el)return;el.innerHTML=photos.map((p,i)=>`<div><img src="${esc(photoSrc(p))}" alt=""><button type="button" data-act="rmph" data-i="${i}" aria-label="Ta bort bild">×</button></div>`).join('')}
+function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>b?res({b,cv}):rej(new Error('Kunde inte läsa bilden')),'image/jpeg',.82)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Bildformatet stöds inte'))};im.src=u})}
+async function onPhotos(e){const files=[...e.target.files];e.target.value='';const st=$('#phst');busy++;$('#fsave').disabled=true;
+  for(const [i,f] of files.entries()){st.textContent=`Bearbetar bild ${i+1} av ${files.length}…`;
+   try{if(assets){const {b}=await shrink(f,1800);const r=await assets.upload(b);photos.push(r.id)}else{const {cv}=await shrink(f,900);photos.push(cv.toDataURL('image/jpeg',.72))}drawPhotos()}catch(err){st.textContent='Fel: '+(err?.message||err);busy--;$('#fsave').disabled=false;return}}
+  st.textContent=assets?'':mode==='cloud'?'':'Bilder sparas lokalt i webbläsaren (begränsat utrymme).';busy--;if(!busy)$('#fsave').disabled=false}
+async function onSubmit(e){e.preventDefault();if(busy)return;const {c,rec}=cur,fm=e.target,err=$('#ferr');const o=clean(rec);
+  for(const f of FORMS[c].f){if(!f.k||f.t==='photos')continue;const el=fm.elements[f.k];let v;
+   if(f.t==='chk')v=el.checked;else if(f.t==='num'){const s=el.value.trim().replace(/\s/g,'').replace(',','.');v=s===''?null:+s;if(s!==''&&isNaN(v)){err.textContent=`${f.l}: ange ett tal`;el.focus();return}}else v=el.value.trim();
+   if(f.req&&(v===''||v==null)){err.textContent=`${f.l} måste fyllas i`;el.focus();return}setP(o,f.k,v)}
+  if(c==='catches'){o.photos=photos;if(o.time!==rec.time){delete o.timeUnknown;delete o.dateApprox;delete o.dateUnknown}}
+  if(c==='sessions'&&o.end&&o.start&&o.end<o.start){err.textContent='Slut måste vara efter start';return}
+  if(c==='catches'&&o.weight_kg!=null&&(o.weight_kg<=0||o.weight_kg>60)){err.textContent='Vikten ser orimlig ut (0–60 kg)';return}
+  $('#fsave').disabled=true;try{await save(c,o);closeForm();toast('Sparat');render()}catch(x){err.textContent=x?.message||String(x);$('#fsave').disabled=false}}
+function closeForm(){$('#modal').innerHTML='';cur=null;render()}
+async function onDelete(btn){const {c,id}=cur;
+  if(c==='lakes'&&(S.sessions.some(s=>s.lakeId===id)||S.catches.some(x=>x.lakeId===id))){$('#ferr').textContent='Vattnet har pass eller fångster kopplade. Ta bort eller flytta dem först.';return}
+  if(!delArm){delArm=1;btn.textContent='Bekräfta borttagning';return}
+  try{if(c==='catches'&&assets)for(const p of (S.catches.find(x=>x.id===id)?.photos||[]))if(!p.startsWith('data:'))assets.delete(p).catch(()=>{});
+   await remove(c,id);closeForm();toast('Borttaget')}catch(x){$('#ferr').textContent=x?.message||String(x)}}
+let tt;function toast(m){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=m;clearTimeout(tt);tt=setTimeout(()=>el.remove(),2600)}
+function lightbox(i){const ph=[];for(const c of sortDesc(S.catches,'time'))for(const p of (c.photos||[]))ph.push({p,c});const x=ph[i];if(!x)return;
+  $('#modal').innerHTML=`<div class="ov lb" data-act="close"><img src="${esc(photoSrc(x.p))}" alt=""><p><b>${kg(x.c.weight_kg)}</b> · ${esc(x.c.name||x.c.species||'')} · ${esc(lakeName(x.c.lakeId))} · ${esc(cdate(x.c))}</p><div class="row"><button class="btn2" data-act="lb" data-i="${i-1}"${i?'':' disabled'}>Föregående</button><button class="btn2" data-act="close">Stäng</button><button class="btn2" data-act="lb" data-i="${i+1}"${i<ph.length-1?'':' disabled'}>Nästa</button></div></div>`}
+
+/* ---------- backup ---------- */
+const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+const bk=m=>{const e=$('#bkst');if(e)e.textContent=m};
+async function doExport(){
+  const out={app:'CarpLog',format:1,exportedAt:nowLocal(),lakes:clean(S.lakes),sessions:clean(S.sessions),catches:clean(S.catches)};
+  let i=0;for(const c of out.catches){const ph=[];for(const p of (c.photos||[])){i++;bk('Packar bild '+i+'…');if(p.startsWith('data:'))ph.push(p);else try{ph.push(await blobToData(await (await fetch(photoSrc(p))).blob()))}catch(e){}}c.photos=ph}
+  const name='carplog-backup-'+ymd(new Date())+'.json',txt=JSON.stringify(out);
+  if(!STANDALONE){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:txt});bk('Backup sparad: '+name);return}}catch(e){bk('Nedladdningen avbröts.');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);bk('Backup sparad: '+name)}
+let pendingImport=null;
+async function onImportFile(f){
+  try{const d=JSON.parse(await f.text());if(d.app!=='CarpLog'||!Array.isArray(d.catches))throw new Error('Filen är inte en CarpLog-backup');pendingImport=d;
+   $('#impconf').innerHTML=`<div class="banner" style="margin:12px 0 0">Filen innehåller <b>${(d.lakes||[]).length} sjöar, ${(d.sessions||[]).length} pass och ${d.catches.length} fångster</b> (exporterad ${esc(d.exportedAt||'')}). <div class="row" style="margin-top:8px"><button class="btn" data-act="impgo">Importera</button><button class="btn2" data-act="impno">Avbryt</button></div></div>`}
+  catch(e){bk('Kunde inte läsa filen: '+(e?.message||e))}}
+async function doImport(){const d=pendingImport;pendingImport=null;$('#impconf').innerHTML='';if(!ready()){bk('Lagringen är inte klar än.');return}
+  let n=0;const tot=(d.lakes||[]).length+(d.sessions||[]).length+d.catches.length;
+  try{for(const c of COLS)for(const o of (d[c]||[])){if(!o||!o.id)continue;const r=clean(o);
+    if(c==='catches'){const ph=[];for(const p of (r.photos||[])){if(String(p).startsWith('data:')){if(assets){try{const b=await (await fetch(p)).blob();ph.push((await assets.upload(b)).id)}catch(e){}}else ph.push(p)}else if(/^[0-9a-f]{32}$/.test(p)&&mode==='cloud')ph.push(p)}r.photos=ph}
+    const keep={createdAt:r.createdAt};await save(c,r);if(keep.createdAt){}n++;bk('Importerar '+n+' av '+tot+'…')}
+   bk(n+' poster importerade.');render()}catch(e){bk('Importen stoppades efter '+n+' poster: '+(e?.message||e))}}
+
+/* ---------- händelser ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
+  if(!t){if(!e.target.closest('#qm,#fab'))$('#qm').hidden=true;return}
+  const a=t.dataset.act;
+  if(a==='close'){if(t.classList.contains('ov')&&e.target!==t)return;closeForm();return}
+  if(a==='new'){const ex={};if(t.dataset.plan){ex.status='Planerat'}openForm(t.dataset.c,null,ex)}
+  else if(a==='edit'){openForm(t.dataset.c,t.dataset.id)}
+  else if(a==='addcatch'){const s=S.sessions.find(x=>x.id===cur.id);openForm('catches',null,{sessionId:s.id,lakeId:s.lakeId,time:s.start})}
+  else if(a==='del')onDelete(t);
+  else if(a==='rmph'){photos.splice(+t.dataset.i,1);drawPhotos()}
+  else if(a==='status'){F.status=t.dataset.v;render()}
+  else if(a==='sort'){const v=t.dataset.v;F.dir=F.sort===v?-F.dir:-1;F.sort=v;render()}
+  else if(a==='lb')lightbox(+t.dataset.i);
+  else if(a==='migrate')migrateLocal();
+  else if(a==='export'){t.disabled=true;doExport().finally(()=>{t.disabled=false})}
+  else if(a==='impgo')doImport();
+  else if(a==='impno'){pendingImport=null;$('#impconf').innerHTML=''}});
+document.addEventListener('change',e=>{if(e.target.id==='impin'&&e.target.files[0]){onImportFile(e.target.files[0]);e.target.value=''}if(e.target.id==='fy'){F.year=e.target.value;render()}if(e.target.id==='fl'){F.lake=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){F.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#fq');q.focus();q.setSelectionRange(pos,pos)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').firstChild)closeForm()});
+$('#fab').addEventListener('click',()=>{const q=$('#qm');q.hidden=!q.hidden});
+addEventListener('hashchange',()=>{if($('#modal').firstChild)$('#modal').innerHTML='';render();scrollTo(0,0)});
+render();connect();
+if(STANDALONE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+</body>
+</html>
