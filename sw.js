@@ -1,6 +1,6 @@
 // CarpLog service worker – gör appen tillgänglig offline.
 // Höj VERSION när du ändrar index.html så att telefonen hämtar den nya versionen.
-const VERSION = 'carplog-v2';
+const VERSION = 'carplog-v3';
 const SHELL = ['./', 'index.html', 'hero.jpg', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
