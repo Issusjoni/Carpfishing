@@ -321,7 +321,7 @@ const scene=`<svg viewBox="0 0 600 300" role="img" aria-label="Gryning vid en sj
 </svg>`;
 
 /* ---------- vyer ---------- */
-const ROUTES=[['oversikt','Översikt'],['logg','Fiskelogg'],['fangster','Fångster'],['sjoar','Sjöar'],['mask','Mäsk'],['planering','Planering'],['foton','Foton',1],['plan','Mer']];
+const ROUTES=[['oversikt','Översikt'],['logg','Fiskelogg'],['fangster','Fångster'],['sjoar','Sjöar'],['mask','Mäsk'],['planering','Planering'],['foton','Foton',1],['analys','Analys',1],['plan','Mer']];
 let route='oversikt';
 const F={year:'',lake:'',status:'alla',q:'',sort:'time',dir:-1};
 
@@ -383,7 +383,7 @@ function vFangster(){
   l.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*F.dir});
   const recs=S.lakes.map(lk=>{const cs=S.catches.filter(c=>c.lakeId===lk.id);return cs.length?{l:lk.name,c:cs.reduce((b,c)=>(+c.weight_kg||0)>(+b.weight_kg||0)?c:b)}:null}).filter(Boolean).sort((a,b)=>b.c.weight_kg-a.c.weight_kg);
   const th=(k,t,n)=>`<th data-act="sort" data-v="${k}" class="${n?'n':''}">${t}${F.sort===k?(F.dir<0?' ↓':' ↑'):''}</th>`;
-  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Fångster</h2><a class="btn2" href="#foton">Foton</a><button class="btn" data-act="new" data-c="catches">Ny fångst</button></div>
+  return `<div class="wrap">${migrateBanner()}<div class="head"><h2>Fångster</h2><a class="btn2" href="#analys">Analys</a><a class="btn2" href="#foton">Foton</a><button class="btn" data-act="new" data-c="catches">Ny fångst</button></div>
   ${recs.length?`<div class="card" style="margin-bottom:16px"><h3>Rekord per vatten</h3>${hbars(recs.map(r=>({l:r.l,v:+r.c.weight_kg})),v=>num(v,2)+' kg')}</div>`:''}
   <div class="filters">${filt()}<input id="fq" type="search" placeholder="Sök namn, bete, rigg…" value="${esc(F.q)}" aria-label="Sök"></div>
   ${l.length?`<div class="tw"><table class="stack"><thead><tr><th>Bild</th>${th('time','Tid')}${th('lake','Vatten')}<th>Art / namn</th>${th('weight','Vikt',1)}${th('length','Längd',1)}<th>Bete</th></tr></thead><tbody>
@@ -405,7 +405,7 @@ function vPlan(){
   const P=[[1,'Grund: dashboard, fiskelogg, fångster, sjöar, foton',1,['Klart och i bruk. Molnlagring av poster och bilder ingår redan.']],
   [2,'Mäskbibliotek, recept, mäsklogg och årstidsstrategier',1,['Klart under fliken Mäsk. Kostnad räknas från kg-pris, kampanjer räknas ihop automatiskt.']],
   [3,'Kampanjplanerare, kostnadskalkylator, listor och kalender',1,['Klart under fliken Planering: kampanjer med kostnad per person, dag och fisk, packlistor för utrustning och hund, matinköpslista och kalender.']],
-  [4,'Väder, statistik och analys',0,['Klart i GitHub-versionen: prognos på översikten, automatiskt väder på pass och fångster (Open-Meteo, ingen nyckel) och position via GPS.','Kvar: analys av fångster mot lufttryck, vind och månfas.','claude.ai-versionen kan inte hämta väder, eftersom publicerade sidor blockerar externa anrop.']],
+  [4,'Väder, statistik och analys',1,['Klart i GitHub-versionen: prognos på översikten, automatiskt väder på pass och fångster (Open-Meteo, ingen nyckel) och position via GPS.','Analys klar: Fångster → Analys visar fångster och fångst per timme mot tryck, trend, vind, temperatur, himmel, månfas, tid på dygnet, månad och bete.','claude.ai-versionen kan inte hämta väder, eftersom publicerade sidor blockerar externa anrop.']],
   [5,'Carp ID, Carp Forecast och AI-funktioner',0,['Körs via Claude inifrån appen. Kräver ingen API-nyckel, men du godkänner åtkomst första gången och det räknas mot din Claude-användning.']],
   [6,'Lagring, offline, säkerhetskopiering, iPhone',1,['claude.ai-versionen: permanent molnlagring, synkas mellan enheter.','GitHub-versionen: sparas på enheten (IndexedDB), fungerar offline och kan installeras som app.','Säkerhetskopia: export och import av JSON med bilder, klar.','iPhone: Safari → Dela → Lägg till på hemskärmen.']]];
   return `<div class="wrap"><div class="head"><h2>Backup</h2></div>
@@ -435,8 +435,8 @@ function migrateBanner(){const n=mode==='cloud'?localCount():0;return n?`<div cl
 
 function render(){
   const h=(location.hash||'#oversikt').slice(1);route=ROUTES.some(r=>r[0]===h)?h:'oversikt';
-  $('#nav').innerHTML=ROUTES.filter(r=>!r[2]).map(([k,t])=>`<a href="#${k}" class="${k===route||(k==='fangster'&&route==='foton')?'on':''}">${t}</a>`).join('');
-  $('#main').innerHTML={oversikt:vOversikt,logg:vLogg,fangster:vFangster,sjoar:vSjoar,mask:vMask,planering:vPlanering,foton:vFoton,plan:vPlan}[route]();
+  $('#nav').innerHTML=ROUTES.filter(r=>!r[2]).map(([k,t])=>`<a href="#${k}" class="${k===route||(k==='fangster'&&(route==='foton'||route==='analys'))?'on':''}">${t}</a>`).join('');
+  $('#main').innerHTML={oversikt:vOversikt,logg:vLogg,fangster:vFangster,sjoar:vSjoar,mask:vMask,planering:vPlanering,foton:vFoton,analys:vAnalys,plan:vPlan}[route]();
   if(route==='oversikt')setTimeout(loadForecast,0);
 }
 
@@ -629,6 +629,51 @@ function calView(){const cur=F.cal||ymd(new Date()).slice(0,7),[y,m]=cur.split('
   <div class="row small" style="margin-top:10px;gap:14px"><span><i class="dot" style="background:var(--water2)"></i> Fiskepass</span><span><i class="dot" style="background:var(--gold)"></i> Planerat pass</span><span><i class="dot" style="background:#2e8b57"></i> Fångst</span><span><i class="dot" style="background:#8a6d3b"></i> Mäskning</span><span><i class="dot" style="background:#6b5b95"></i> Kampanj</span></div>
   ${F.calday?`<div class="card" style="margin-top:14px"><h3>${esc(F.calday)}</h3>${sel.length?`<div class="list">${sel.map(x=>x.camp?`<button class="item" data-act="camp" data-id="${esc(x.camp)}" onclick="void 0"><h3>${esc(x.t)}</h3><span class="r small">Kampanj</span></button>`:`<button class="item" data-act="${x.a[0]}" data-c="${x.a[1]}" data-id="${esc(x.a[2])}"><h3>${esc(x.t)}</h3></button>`).join('')}</div>`:'<p class="mute small">Inget den här dagen.</p>'}<div class="row" style="margin-top:10px"><button class="btn2" data-act="new" data-c="sessions" data-plan="1">Planera pass</button><button class="btn2" data-act="new" data-c="baitlog">Logga mäskning</button></div></div>`:''}`}
 
+/* ---------- analys ---------- */
+const MOONS=['Nymåne','Tilltagande skära','Första kvarteret','Tilltagande måne','Fullmåne','Avtagande måne','Sista kvarteret','Avtagande skära'];
+const bk4=(v,edges,labels)=>{if(v==null||isNaN(v))return null;for(let i=0;i<edges.length;i++)if(v<edges[i])return labels[i];return labels[labels.length-1]};
+const tOf=(o,t)=>t==='c'?o.time:o.start;
+const exactT=(o,t)=>t==='s'||(!o.timeUnknown&&!o.dateUnknown&&!o.dateApprox);
+const DIMS=[
+ {id:'trend',t:'Trycktrend',l:['Stigande','Stabilt','Fallande'],k:o=>o.w?.trend||null},
+ {id:'pres',t:'Lufttryck',l:['< 1000 hPa','1000–1010','1010–1020','> 1020 hPa'],k:o=>bk4(o.w?.pressure,[1000,1010,1020],['< 1000 hPa','1000–1010','1010–1020','> 1020 hPa'])},
+ {id:'wdir',t:'Vindriktning',l:DIRS,k:o=>o.w?.windDir||null},
+ {id:'wind',t:'Vindstyrka',l:['0–2 m/s','2–5 m/s','5–8 m/s','8+ m/s'],k:o=>bk4(o.w?.wind,[2,5,8],['0–2 m/s','2–5 m/s','5–8 m/s','8+ m/s'])},
+ {id:'air',t:'Lufttemperatur',l:['< 5 °C','5–10 °C','10–15 °C','15–20 °C','20+ °C'],k:o=>bk4(o.w?.air,[5,10,15,20],['< 5 °C','5–10 °C','10–15 °C','15–20 °C','20+ °C'])},
+ {id:'cloud',t:'Himmel',l:['Klart','Halvklart','Mulet','Regn','Dimma','Snö'],k:o=>o.w?.cloud||null},
+ {id:'moon',t:'Månfas',l:MOONS,k:(o,t)=>{const x=tOf(o,t);if(!x||o.dateApprox||o.dateUnknown)return null;return moon(new Date(String(x).length>10?x:x+'T12:00')).name}},
+ {id:'tod',t:'Tid på dygnet',l:['Natt 00–04','Gryning 04–08','Förmiddag 08–12','Eftermiddag 12–16','Kväll 16–20','Sen kväll 20–24'],k:(o,t)=>{const x=String(tOf(o,t)||'');if(x.length<13||!exactT(o,t))return null;return ['Natt 00–04','Gryning 04–08','Förmiddag 08–12','Eftermiddag 12–16','Kväll 16–20','Sen kväll 20–24'][Math.floor(+x.slice(11,13)/4)]}},
+ {id:'month',t:'Månad',l:MONTHS,k:(o,t)=>{const x=String(tOf(o,t)||'');if(x.length<7||o.dateUnknown)return null;return MONTHS[+x.slice(5,7)-1]}}];
+function dimStats(d){const c={},w={},h={},sc={};
+  for(const x of S.catches){const k=d.k(x,'c');if(k==null)continue;c[k]=(c[k]||0)+1;if(+x.weight_kg)(w[k]=w[k]||[]).push(+x.weight_kg)}
+  if(d.id!=='tod')for(const s of doneSessions()){const k=d.k(s,'s');if(k==null)continue;h[k]=(h[k]||0)+hours(s);sc[k]=(sc[k]||0)+catchesOf(s.id).length}
+  const rows=d.l.map(l=>({l,n:c[l]||0,avg:w[l]?w[l].reduce((a,b)=>a+b,0)/w[l].length:null,hrs:h[l]||0,rate:h[l]?(sc[l]||0)/h[l]:null}));
+  return{rows,n:rows.reduce((a,r)=>a+r.n,0),hrs:rows.reduce((a,r)=>a+r.hrs,0)}}
+function baitStats(){const m={};for(const x of S.catches){if(!x.bait)continue;const k=x.bait.trim();(m[k]=m[k]||[]).push(+x.weight_kg||0)}
+  return Object.entries(m).map(([l,a])=>({l,n:a.length,avg:a.filter(Boolean).length?a.filter(Boolean).reduce((x,y)=>x+y,0)/a.filter(Boolean).length:null})).sort((a,b)=>b.n-a.n).slice(0,8)}
+function bestOf(st){const byRate=st.hrs>=10?st.rows.filter(r=>r.hrs>=3&&r.rate!=null).sort((a,b)=>b.rate-a.rate)[0]:null;
+  if(byRate&&byRate.rate>0)return{r:byRate,txt:`${num(byRate.rate,2)} fångster/timme`};
+  const byN=[...st.rows].sort((a,b)=>b.n-a.n)[0];return byN&&byN.n>=2?{r:byN,txt:`${byN.n} av ${st.n} fångster`}:null}
+function dimCard(t,rows,showRate){const m=Math.max(1,...rows.map(r=>r.n));
+  return `<div class="card"><h3>${t}</h3>${rows.some(r=>r.n||r.hrs)?`<div class="hb" style="grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto">${rows.map(r=>`<span class="nm">${esc(r.l)}</span><span class="bar"><i style="width:${r.n/m*100}%"></i></span><span class="small" style="text-align:right">${r.n?`<b>${r.n}</b>`:'–'}${r.avg?` · ${num(r.avg,1)} kg`:''}${showRate&&r.hrs?` · ${num(r.rate,2)}/h`:''}</span>`).join('')}</div>`:'<p class="mute small">Inga data än.</p>'}</div>`}
+function wxEligible(){const okLake=id=>{const l=lake(id);return l&&l.lat!=null&&l.lon!=null};
+  return{c:S.catches.filter(x=>!x.w&&x.time&&!x.timeUnknown&&!x.dateUnknown&&!x.dateApprox&&okLake(x.lakeId)),s:doneSessions().filter(s=>(!s.w||s.w.pressure==null)&&s.start&&okLake(s.lakeId))}}
+let backfilling=false;
+async function backfillWx(btn){if(backfilling)return;backfilling=true;const st=$('#bfst');const e=wxEligible();let ok=0,fail=0,i=0;const tot=e.c.length+e.s.length;btn.disabled=true;
+  for(const x of e.c){i++;st.textContent=`Hämtar väder ${i} av ${tot}…`;const l=lake(x.lakeId);try{const w=await wxFor(l.lat,l.lon,x.time,x.time);await save('catches',{...clean(x),w});ok++}catch(err){fail++}}
+  for(const s of e.s){i++;st.textContent=`Hämtar väder ${i} av ${tot}…`;const l=lake(s.lakeId);try{const w=await wxFor(l.lat,l.lon,s.start,s.end||s.start);await save('sessions',{...clean(s),w:{...(s.w||{}),...w}});ok++}catch(err){fail++}}
+  backfilling=false;render();toast(`Väder hämtat för ${ok} poster${fail?`, ${fail} misslyckades`:''}`)}
+function vAnalys(){const tot=S.catches.length,withW=S.catches.filter(x=>x.w&&x.w.pressure!=null).length,exact=S.catches.filter(x=>x.time&&!x.timeUnknown&&!x.dateUnknown&&!x.dateApprox).length;
+  const sessW=doneSessions().filter(s=>s.w&&s.w.pressure!=null),hrsW=sessW.reduce((a,s)=>a+hours(s),0),showRate=hrsW>=10;
+  const stats=DIMS.map(d=>({d,st:dimStats(d)})),best=stats.map(({d,st})=>({d,b:bestOf(st)})).filter(x=>x.b),e=wxEligible(),elig=e.c.length+e.s.length;
+  return `<div class="wrap"><div class="head"><h2>Analys</h2><a class="btn2" href="#fangster">← Fångster</a></div>
+  <div class="kpis"><div class="kpi"><span>Fångster</span><b>${tot}</b></div><div class="kpi"><span>Med väderdata</span><b>${withW}</b><small>${tot?num(withW/tot*100,0):0} %</small></div><div class="kpi"><span>Med exakt tid</span><b>${exact}</b></div><div class="kpi"><span>Fisketimmar med väder</span><b>${num(hrsW,0)}</b></div></div>
+  ${STANDALONE&&elig?`<div class="banner"><b>${elig} poster</b> saknar väder men har tid och en sjö med position. <button class="btn2" id="bfbtn" data-act="backfill">Hämta väder i efterhand</button> <span id="bfst" class="small"></span></div>`:''}
+  ${tot<10?`<div class="banner">Underlaget är litet (${tot} fångster). Mönstren blir pålitliga först när du har några tiotal fångster och pass med väder. Logga varje pass, även nollpass, så kan appen räkna fångst per timme.</div>`:''}
+  <div class="card" style="margin-bottom:16px"><h3>Dina bästa förhållanden hittills</h3>${best.length?`<div class="hb" style="grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px">${best.map(({d,b})=>`<span class="mute">${d.t}</span><span><b>${esc(b.r.l)}</b> <span class="small mute">(${b.txt})</span></span>`).join('')}</div><p class="small mute" style="margin:10px 0 0">${showRate?'Rangordnat efter fångst per timme där du har minst tre fisketimmar i läget, annars efter antal fångster.':'Rangordnat efter antal fångster. Fångst per timme visas när du har minst 10 fisketimmar med väderdata.'}</p>`:'<p class="mute small">Inte tillräckligt med data än. Registrera fler fångster med tid och sjöposition.</p>'}</div>
+  <div class="grid2">${stats.map(({d,st})=>dimCard(d.t,st.rows,showRate)).join('')}${dimCard('Bete',baitStats(),false)}</div>
+  <p class="small mute" style="margin-top:16px">Fångster med ungefärligt datum räknas bara per månad. Fångster utan klockslag räknas inte per tid på dygnet. Väder kommer från Open-Meteo för sjöns position vid fångsttillfället.</p></div>`}
+
 const getP=(o,k)=>k.split('.').reduce((a,x)=>a?.[x],o);
 const setP=(o,k,v)=>{const p=k.split('.');let a=o;for(let i=0;i<p.length-1;i++)a=a[p[i]]=a[p[i]]||{};a[p.at(-1)]=v};
 let cur=null,photos=[],busy=0,delArm=0;
@@ -759,6 +804,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   else if(a==='food2camp'){const l=S.lists.find(x=>x.id===t.dataset.l),cid=$('#f2c_'+t.dataset.l)?.value;if(l&&cid){const sum=l.items.reduce((s,i)=>s+(+i.price||0),0);updCamp(cid,c=>{c.costs.push({cat:'Mat',desc:'Matinköp ('+l.name+')',amount:Math.round(sum)})});toast('Lagt till '+num(sum,0)+' kr i kampanjen')}}
   else if(a==='calnav'){const [y,m]=(F.cal||ymd(new Date()).slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+(+t.dataset.v),1);F.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);F.calday=null;render()}
   else if(a==='calday'){F.calday=t.dataset.d;render()}
+  else if(a==='backfill')backfillWx(t);
   else if(a==='wxget')doWx(false);
   else if(a==='geolake')geoLake();
   else if(a==='stratsave'){const k=t.dataset.k,ta=$('#strat_'+k);save('strategies',{...(S.strategies.find(s=>s.id===k)||{}),id:k,text:ta.value}).then(()=>toast('Anteckning sparad')).catch(x=>toast(x?.message||String(x)))}
